@@ -1,72 +1,51 @@
-# Coding Conventions
+# Coding Conventions & Guidelines
 
-**Analysis Date:** 2026-07-02
+**Analysis Date:** 2026-08-03
 
-## Naming Patterns
+## Code Style & Formatting
 
-**Files:**
-- `PascalCase.tsx` for React components.
-- `kebab-case` for general folders and config documents.
-- `camelCase.ts` for helper libraries and utils (`prayerTimes.ts`).
-- `*.test.tsx` for React unit test files collocated with components.
+### 1. Naming Conventions
+- **Files & Directories:**
+  - Backend router and service files use `camelCase.ts` (e.g. [backend/src/routes/display.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/display.ts), [backend/src/services/slidesScraper.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/services/slidesScraper.ts)).
+  - Frontend React components use `PascalCase.tsx` (e.g. [frontend-display/src/components/MeetingList.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/MeetingList.tsx)).
+  - Test files mirror their target module with `.test.tsx` (e.g. [frontend-display/src/components/MeetingList.test.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/MeetingList.test.tsx)).
+- **Variables & Functions:**
+  - Variables, parameters, and function names use `camelCase` (e.g. `scrapeMeetings`, `fetchDisplayData`, `activeLayout`).
+  - React component functions use `PascalCase` (e.g. `export function MeetingList()`).
+- **Interfaces & Types:**
+  - Interfaces and type definitions use `PascalCase` without `I` prefix (e.g. `Meeting`, `DisplayData`, `Announcement` in [frontend-display/src/types.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/types.ts)).
+- **Database Schema:**
+  - Prisma models use `PascalCase` (e.g. `EmployeeLeave`, `DisplaySettings`).
+  - Fields in Prisma schemas use `camelCase` (e.g. `isFeatured`, `startTime`, `locationType`).
 
-**Functions & Methods:**
-- `camelCase` for all standard functions and API handlers (`scrapeMeetings`, `getTickerData`).
-- Event handlers are named descriptive of their action (e.g., `fetchDisplayData`).
+### 2. Module Organization & Imports
+- **Backend Imports:** Grouped by external dependencies first (`express`, `cors`, `@prisma/client`), followed by local routes, middleware, and services using relative paths (`./routes/display`, `./prisma`).
+- **Frontend Imports:** Standard React imports first (`react`, `framer-motion`), followed by UI icons (`lucide-react`), local components (`./Header`), and API services (`../api`).
 
-**Variables:**
-- `camelCase` for standard scope variables.
-- `UPPER_SNAKE_CASE` for script-level config parameters and constants (`CACHE_TTL`, `API_BASE`).
+## Error Handling & Logging
 
-**Types & Interfaces:**
-- `PascalCase` for TS interfaces and models (`Meeting`, `BookingData`).
-- No special prefixes (no `I` prefix for interfaces).
+### Backend Error Handling
+- **Async Route Protection:** Route handlers wrap asynchronous calls in `try / catch` blocks to prevent unhandled promise rejections.
+- **Error Middleware:** Global Express error middleware formats and logs errors cleanly with HTTP status codes (`500 Internal Server Error`).
+- **Logging Prefix:** Server logs include descriptive system tags for readability in Docker logs:
+  - `[Boot]` for initialization events.
+  - `[Cron]` for scheduled job runs.
+  - `[Scraper]` for Puppeteer extraction status and error diagnostics.
 
-## Code Style
+```typescript
+// Example backend logging convention from index.ts
+cron.schedule("*/30 * * * *", () => {
+  console.log("[Cron] Running scheduled scrape for sarpras-ppkasn...");
+  scrapeMeetings().catch(console.error);
+});
+```
 
-**Formatting:**
-- 2-space indentation.
-- Double quotes `"` preferred for import statements and general string expressions.
-- Semicolons required at line endings.
-- Extensively uses ES6 import/export syntax in backend and frontend.
+### Frontend Resilience
+- **API Fallbacks:** Utility functions in [frontend-display/src/api.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/api.ts) return structured fallback objects or empty arrays when network errors occur, preventing blank white screen crashes on TV displays.
+- **UI State Visuals:** Components display subtle skeleton loading indicators or fallback messaging when waiting for API responses.
 
-**Linting:**
-- Frontend uses standard ESLint configured via Create React App's default configuration (`eslintConfig` in `package.json` extending `react-app` and `react-app/jest`).
-- No separate lint configs exist in the backend.
+## Database & Data Access Patterns
 
-## Import Organization
-
-**Order:**
-1. External core packages (e.g., `react`, `express`, `puppeteer`).
-2. Local database/ORM modules (e.g., `prisma` client).
-3. Relative internal components/hooks (e.g., `./components/Header`, `../hooks/useDisplayData`).
-4. Static assets and stylesheets (e.g., `logoBerAKHLAK.png`, `./index.css`).
-
-## Error Handling
-
-**REST API Handlers:**
-- Async controller routes wrap logic in standard `try/catch` structures.
-- Errors are passed to Express' `next` callback or handled by standard response generators (returning a status 500 JSON load on failure).
-
-**Scrapers and Cron Tasks:**
-- Scraper executions catch inner exceptions to ensure Puppeteer browsers are closed (`finally` statement) and error outputs are printed to standard error (`console.error`).
-- `isScraping` state lock is reset in the scraper's `finally` block to allow future scraping attempts if an error occurs.
-
-## Logging
-
-- Logging relies exclusively on native `console.log` and `console.error` methods.
-- Logs are prefixed with bracketed tags specifying the module name, for example:
-  - `[Scraper] Starting Puppeteer scrape...`
-  - `[Cron] Running scheduled scrape...`
-  - `[Ticker Service] Cache expired...`
-- Structured JSON logging is not configured; console outputs are raw strings.
-
-## Comments
-
-- **Scraper details:** Timezone hacks (Jakarta emulate timezone), regex capture groups, and field parsing are annotated.
-- **API logic:** Explains why meetings are merged (duplicate schedules mapped to multiple room bookings).
-
----
-
-*Convention analysis: 2026-07-02*
-*Update when patterns change*
+- **Prisma Singleton:** All database operations consume a single shared Prisma Client instance exported from [backend/src/prisma.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/prisma.ts).
+- **Primary Keys:** Standard UUID strings generated via `@default(uuid())`.
+- **Soft Deletion / Archiving:** Archived records maintain historical context via flag attributes (e.g. `isArchived Boolean @default(false)` on `EmployeeLeave`).

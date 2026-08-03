@@ -1,86 +1,51 @@
 # External Integrations
 
-**Analysis Date:** 2026-07-02
+**Analysis Date:** 2026-08-03
 
-## APIs & External Services
+## External APIs & Services
 
-**TomTom Traffic API:**
-- Used for real-time traffic monitoring at Bundaran HI, Jakarta.
-  - SDK/Client: Native `fetch` REST API.
-  - Auth: API key provided in the `TOMTOM_API_KEY` environment variable.
-  - Endpoints used: `https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json`
+### 1. TomTom Traffic Flow API
+- **Purpose:** Fetches real-time traffic flow speed, free-flow speed, and travel delays for corporate location monitoring.
+- **Endpoint:** `https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json`
+- **Implementation:** [backend/src/routes/display.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/display.ts) (`GET /api/display/traffic`)
+- **Authentication:** `TOMTOM_API_KEY` query parameter / environment variable.
 
-**BMKG TEWS (Indonesian Meteorological, Climatological, and Geophysical Agency):**
-- Used to retrieve the latest earthquake magnitudes and warnings.
-  - Integration method: HTTP request fetching public XML feed, parsed with regex.
-  - Auth: Publicly accessible, no authentication required.
-  - Endpoints used: `https://data.bmkg.go.id/DataMKG/TEWS/autogempa.xml`
+### 2. Open-Meteo Weather API
+- **Purpose:** Provides current weather metrics and hourly forecast data (temperature, rain probability, weather codes) for Jakarta.
+- **Endpoints:**
+  - `https://api.open-meteo.com/v1/forecast?latitude=-6.2088&longitude=106.8456&current_weather=true`
+  - `https://api.open-meteo.com/v1/forecast?latitude=-6.25&longitude=106.88&hourly=temperature_2m,precipitation_probability,weathercode&timezone=Asia%2FJakarta`
+- **Implementation:** [backend/src/routes/display.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/display.ts) and [frontend-display/src/components/HourlyWeather.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/HourlyWeather.tsx)
+- **Authentication:** Public API (no key required).
 
-**Antara News RSS:**
-- Used to populate news ticker headlines.
-  - Integration method: Public XML RSS feed parsed with regex.
-  - Auth: Publicly accessible, no authentication required.
-  - Endpoints used: `https://www.antaranews.com/rss/terkini.xml`
+### 3. Google Sheets Announcement Feed
+- **Purpose:** Synchronizes announcement tickers from a published corporate Google Sheet CSV feed.
+- **Source:** External URL configured in `TICKER_SHEETS_URL`.
+- **Implementation:** [backend/src/services/ticker.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/services/ticker.ts) (`syncTickerFromSheets()`) and `POST /api/sync/ticker` in [backend/src/routes/sync.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/sync.ts).
+- **Format:** CSV stream parsed into `Announcement` Prisma records.
 
-**Google Sheets CSV (Announcements):**
-- Used to pull dynamic internal announcements from a shared spreadsheet.
-  - Integration method: HTTP request fetching published CSV data.
-  - Auth: Accessed via public sharing URL in `TICKER_SHEETS_URL`.
-  - Endpoints used: Configured via environment variable.
+### 4. Sarpras PPKASN Portal Scraper
+- **Purpose:** Scrapes upcoming room reservations and meeting schedules from the internal sarpras PPKASN web portal.
+- **Mechanism:** Puppeteer headless Chromium automation targeting external web UI.
+- **Implementation:** [backend/src/services/scraper.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/services/scraper.ts) (`scrapeMeetings()`)
+- **Trigger:** Automatic run 10s post-boot, then scheduled via `node-cron` every 30 minutes in [backend/src/index.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/index.ts), plus manual trigger via `POST /api/sync/meetings`.
 
-**ExchangeRate API:**
-- Used to retrieve USD to IDR exchange rates.
-  - Integration method: REST API via standard `fetch`.
-  - Auth: Public free endpoint.
-  - Endpoints used: `https://api.exchangerate-api.com/v4/latest/USD`
+### 5. Google OAuth Authentication
+- **Purpose:** Authenticates administrative users attempting to access the CMS management dashboard.
+- **Implementation:** [backend/src/routes/auth.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/auth.ts) (`POST /api/auth/google`) and [backend/src/routes/auth.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/auth.ts#L8) (`authMiddleware`).
+- **Config:** `ADMIN_GOOGLE_EMAIL` and `GOOGLE_CLIENT_ID`.
+- **Verification:** Verifies Google ID tokens or validates against configured admin email.
 
-**Sarpras Room Calendar Scraper:**
-- Puppeteer scraper pulling scheduled room bookings from the target system.
-  - Integration method: Automated browser interaction navigating grid cells and modals.
-  - Auth: Public access to target web calendar.
-  - Target URL: `https://sarpras-ppkasn.vercel.app/room`
+## Databases & Persistence
 
-## Data Storage
+### PostgreSQL Database
+- **Container:** `corporate-tv-postgres` (`postgres:15-alpine`) defined in [docker-compose.yml](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/docker-compose.yml).
+- **Port:** Exposed on host port `:6000` mapped to container `:5432`.
+- **ORM:** Prisma 5.22.0 targeting schema in [backend/prisma/schema.prisma](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/prisma/schema.prisma).
+- **Key Models:** `Announcement`, `Meeting`, `Kpi`, `PrayerTime`, `DisplaySettings`, `AgendaEvent`, `EmployeeLeave`, `SystemSetting`.
 
-**PostgreSQL (Prisma ORM):**
-- Primary database store for meetings and metadata.
-  - Connection: Configured via the `DATABASE_URL` environment variable.
-  - Client: Prisma ORM (Prisma client `^5.22.0`).
-  - Migrations: Managed via `npx prisma migrate dev` / `npx prisma migrate deploy`.
+## Networking & Proxying
 
-**In-Memory Caching:**
-- The backend caches news, BMKG, finance, and traffic ticker data for 5 minutes (`CACHE_TTL = 5 * 60 * 1000`) in `backend/src/services/ticker.ts` to prevent rate limits.
-
-## Authentication & Identity
-
-- No authentication or user accounts are currently implemented on backend API surfaces (`/api/display` or `/api/sync`). All data endpoints are public.
-
-## Monitoring & Observability
-
-- **Logs:** Standard output (stdout) and standard error (stderr) logging for Node.js backend. Cron operations and scraping logs are outputted directly to console.
-
-## CI/CD & Deployment
-
-- **Containerization:** Configured via `docker-compose.yml` defining three services:
-  - `postgres` (using `postgres:15-alpine` image)
-  - `backend` (built using `backend/Dockerfile`)
-  - `frontend-display` (built using `frontend-display/Dockerfile`)
-- **Wiring:** Compose connects the services using a bridge network called `corporate-tv`. Postgres listens on `6000`, Backend on `6001`, and Frontend on `6002`.
-
-## Environment Configuration
-
-**Development:**
-- Required env vars:
-  - `DATABASE_URL` - Database connection URI.
-  - `PORT` - Port (6001).
-  - `TOMTOM_API_KEY` - (Optional) TomTom traffic API key.
-  - `TICKER_SHEETS_URL` - (Optional) CSV source for internal announcements.
-- Secrets location: Local `.env` files (gitignored).
-
-**Production:**
-- Secrets and keys are injected into the Docker container environment at startup.
-
----
-
-*Integration audit: 2026-07-02*
-*Update when adding/removing external services*
+### Nginx Proxy (Frontend Container)
+- **Implementation:** [frontend-display/nginx.conf](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/nginx.conf)
+- **Role:** Serves static CRA React production build on container port `:80` (mapped to host `:6002`) and proxies `/api/` HTTP traffic directly to backend container `http://backend:6001/api/`.

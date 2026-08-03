@@ -29,6 +29,12 @@ jest.mock('lucide-react', () => ({
   Volume2: () => <div data-testid="icon-volume2" />,
   VolumeX: () => <div data-testid="icon-volumex" />,
   CloudSun: () => <div data-testid="icon-cloud-sun" />,
+  AlertTriangle: () => <div data-testid="icon-alert-triangle" />,
+  CarFront: () => <div data-testid="icon-car-front" />,
+  Newspaper: () => <div data-testid="icon-newspaper" />,
+  TrendingUp: () => <div data-testid="icon-trending-up" />,
+  Megaphone: () => <div data-testid="icon-megaphone" />,
+  ShieldAlert: () => <div data-testid="icon-shield-alert" />,
 }));
 
 // Mock API module
@@ -91,7 +97,17 @@ jest.mock('../hooks/useNews', () => ({
 
 jest.mock('../hooks/useTickerData', () => ({
   useTickerData: () => ({
-    announcements: [],
+    tickerData: {
+      announcements: "Info internal test",
+      bmkg: "Gempa test",
+      bmkgAlert: false,
+      traffic: "Macet test",
+      news: "Berita test",
+      finance: "Kurs test",
+    },
+    loading: false,
+    error: null,
+    refetch: jest.fn(),
   }),
 }));
 

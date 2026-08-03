@@ -5,6 +5,7 @@
 - ✅ **v3.0 CMS Single Source of Truth** — Phases 1-2 (shipped 2026-07-02)
 - ✅ **v4.0 Mobile Responsiveness** — Phases 3-5 (shipped 2026-07-02)
 - ✅ **v5.0 Cuti Archiving** — Phases 6-7 (shipped 2026-07-07)
+- ✅ **v6.0 Running Text Footer & Ticker Polling** — Phase 8 (shipped 2026-08-03)
 
 ## Phases
 
@@ -33,6 +34,13 @@
 
 </details>
 
+<details>
+<summary>✅ v6.0 Running Text Footer & Ticker Polling (Phase 8) — SHIPPED 2026-08-03</summary>
+
+- [x] Phase 8: Running Text Footer & Ticker Polling (1/1 plans) — completed 2026-08-03
+
+</details>
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -44,6 +52,7 @@
 | 5. CMS Admin Tables & Forms | v4.0 | 1/1 | Complete | 2026-07-02 |
 | 6. Backend API & DB | v5.0 | 1/1 | Complete | 2026-07-07 |
 | 7. CMS Admin UI | v5.0 | 1/1 | Complete | 2026-07-07 |
+| 8. Running Text Footer & Ticker Polling | v6.0 | 1/1 | Complete | 2026-08-03 |
 
 ---
-*Last updated: 2026-07-07 after shipping Milestone v5.0*
+*Last updated: 2026-08-03 after shipping Milestone v6.0*

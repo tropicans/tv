@@ -62,3 +62,13 @@ export interface DisplayData {
   prayerTime: PrayerTime | null;
   settings: DisplaySettings | null;
 }
+
+export interface TickerData {
+  announcements: string;
+  bmkg: string;
+  bmkgAlert: boolean;
+  traffic: string;
+  news: string;
+  finance: string;
+}
+

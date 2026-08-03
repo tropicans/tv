@@ -1,5 +1,15 @@
 # Milestones
 
+## v6.0 Running Text Footer & Ticker Polling (Shipped: 2026-08-03)
+
+**Phases completed:** 1 phases, 1 plans, 3 tasks
+
+**Key accomplishments:**
+
+- Custom React hook useTickerData implemented with 60s polling and stale data fallback, integrated into AnnouncementTicker component with loading/error UI states and unit tested successfully.
+
+---
+
 ## v5.0 Cuti Archiving (Shipped: 2026-07-07)
 
 **Phases completed:** 2 phases, 2 plans, 6 tasks

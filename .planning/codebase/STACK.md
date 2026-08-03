@@ -1,83 +1,65 @@
 # Technology Stack
 
-**Analysis Date:** 2026-07-02
+**Analysis Date:** 2026-08-03
 
 ## Languages
 
 **Primary:**
-- TypeScript `^6.0.2` (Backend) / `^4.9.5` (Frontend) - All application code.
+- TypeScript `^6.0.2` ([backend/package.json](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/package.json)) / `^4.9.5` ([frontend-display/package.json](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/package.json)) - Backend API services and Frontend React components.
 
 **Secondary:**
-- JavaScript - Configuration files (e.g., tailwind.config.js, postcss.config.js).
-- Shell (Bash) - Docker entrypoint scripts (`entrypoint.sh`).
+- JavaScript - Tooling scripts and styling configuration ([frontend-display/tailwind.config.js](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/tailwind.config.js), [find_api.js](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/find_api.js)).
+- Shell (Bash) - Container startup and database migration orchestration ([backend/entrypoint.sh](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/entrypoint.sh)).
 
 ## Runtime
 
 **Environment:**
-- Node.js (Backend: configured via Alpine Docker container; Local: standard Node.js environment).
-- Browser Runtime (Frontend: standard modern web browsers).
+- Node.js (Backend: Alpine-based Docker container with Puppeteer/Chromium dependencies; Local: Node v20/v22+).
+- Web Browser Runtime (Frontend: Modern Smart TV / Kiosk Web Browsers running single-page React app).
 
 **Package Manager:**
-- npm (Lockfile: `package-lock.json` present in both `backend/` and `frontend-display/`).
+- npm (Separate package manifests and lockfiles in [backend/package.json](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/package.json) and [frontend-display/package.json](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/package.json)).
 
 ## Frameworks
 
 **Core:**
-- Express `^5.2.1` - Backend REST API server.
-- React `^19.2.4` - Frontend single-page application (SPA).
+- Express `^5.2.1` - Backend REST API server ([backend/src/index.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/index.ts)).
+- React `^19.2.4` - Frontend single-page display interface ([frontend-display/src/App.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/App.tsx)).
 
 **Testing:**
-- Jest (via `react-scripts` `5.0.1`) - Frontend unit and component testing.
-- React Testing Library (DOM `^10.4.1`, Jest DOM `^6.9.1`, React `^16.3.2`) - Component testing.
+- Jest (via `react-scripts` `5.0.1`) - Frontend test runner ([frontend-display/package.json](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/package.json)).
+- React Testing Library (`@testing-library/react` `^16.3.2`, `@testing-library/jest-dom` `^6.9.1`) - Component rendering and interaction tests ([frontend-display/src/components/CmsDashboard.test.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/CmsDashboard.test.tsx)).
 
 **Build/Dev:**
-- react-scripts `5.0.1` - Frontend bundling, development server, and test runner.
-- Tailwind CSS `^3.4.1` - Utility-first styling framework on the frontend.
-- tsx `^4.21.0` - Fast TypeScript execution/watch runner for backend development.
-- typescript `^6.0.2` (Backend) / `^4.9.5` (Frontend) - TypeScript compilation.
+- `react-scripts` `5.0.1` - Frontend build, development server, and bundler.
+- Tailwind CSS `^3.4.1` - Utility-first CSS engine ([frontend-display/tailwind.config.js](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/tailwind.config.js)).
+- `tsx` `^4.21.0` - Fast TypeScript execution and watcher for backend dev ([backend/package.json](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/package.json)).
+- Docker & Docker Compose - Containerized orchestration ([docker-compose.yml](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/docker-compose.yml)).
 
 ## Key Dependencies
 
-**Critical:**
-- `@prisma/client` `^5.22.0` - Database access and queries on the backend.
-- `puppeteer` `^24.40.0` - Headless Chromium automation for scraping meetings.
-- `praytimes` `^0.0.5` - Calculation of Islamic prayer times in code.
-- `node-cron` `^4.2.1` - Scheduled background cron jobs for the scraper.
-- `framer-motion` `^12.38.0` - Interactive UI animations on the frontend.
+**Backend:**
+- `@prisma/client` `^5.22.0` - PostgreSQL ORM access ([backend/src/prisma.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/prisma.ts)).
+- `puppeteer` `^24.40.0` - Headless browser automation for room schedule scraping ([backend/src/services/scraper.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/services/scraper.ts)).
+- `praytimes` `^0.0.5` - Programmatic calculation of prayer times ([backend/src/utils/prayerTimes.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/utils/prayerTimes.ts)).
+- `node-cron` `^4.2.1` - Recurring background task scheduling ([backend/src/index.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/index.ts)).
+- `cors` `^2.8.6` - Cross-Origin Resource Sharing middleware.
+- `dotenv` `^17.3.1` - Environment variable loading.
 
-**Infrastructure:**
-- `cors` `^2.8.6` - Cross-Origin Resource Sharing middleware for Express.
-- `dotenv` `^17.3.1` - Loading environment variables from `.env` files.
-- `lucide-react` `^1.7.0` - Icon set for the frontend UI.
+**Frontend:**
+- `framer-motion` `^12.38.0` - Smooth animation primitives for TV dashboards ([frontend-display/src/components/AgendaDashboard.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/AgendaDashboard.tsx)).
+- `lucide-react` `^1.7.0` - UI icon set across display widgets and CMS.
+- `clsx` `^2.1.1` & `tailwind-merge` `^3.5.0` - Dynamic className construction.
 
 ## Configuration
 
-**Environment:**
-- Backend configured via `.env` file or container environment variables.
-  - `DATABASE_URL` - PostgreSQL database connection URL.
-  - `PORT` - Port to run the Express backend (defaults to 6001).
-  - `TOMTOM_API_KEY` - API key for TomTom traffic flows.
-  - `TICKER_SHEETS_URL` - Google Sheets CSV URL for announcements.
-- Frontend configured at build-time using `REACT_APP_API_URL` (typically proxied via Nginx in Docker).
-
-**Build:**
-- `backend/tsconfig.json` - Compiler settings for backend.
-- `frontend-display/tsconfig.json` - Compiler settings for frontend.
-- `frontend-display/tailwind.config.js` - Custom theme and styling configuration.
-
-## Platform Requirements
-
-**Development:**
-- Docker and Docker Compose (specifically for running PostgreSQL locally).
-- Any OS supporting Node.js (Windows, macOS, Linux).
-
-**Production:**
-- Multi-container Docker deployment using `docker compose`.
-  - Postgres container: `postgres:15-alpine`
-  - Backend container: Custom Node.js image running entrypoint.sh.
-  - Frontend-display container: Custom Nginx-based image serving static files and proxying API calls.
-
----
-
-*Stack analysis: 2026-07-02*
-*Update after major dependency changes*
+**Environment Variables:**
+- Backend ([docker-compose.yml](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/docker-compose.yml), [.env](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/.env)):
+  - `DATABASE_URL` - PostgreSQL connection string (`postgresql://user:pass@postgres:5432/corporate_tv`).
+  - `PORT` - Express backend listening port (default: `6001`).
+  - `TOMTOM_API_KEY` - API key for TomTom traffic status calls.
+  - `TICKER_SHEETS_URL` - Published Google Sheets CSV feed URL for ticker announcements.
+  - `ADMIN_GOOGLE_EMAIL` - Authorized administrator email address for CMS login.
+  - `GOOGLE_CLIENT_ID` - Google OAuth Client ID for identity verification.
+- Frontend:
+  - `REACT_APP_API_URL` - API base path (build-time CRA env; defaults to `/api` proxy in Nginx).

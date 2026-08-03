@@ -3,7 +3,7 @@ import { AlertTriangle, CarFront, Newspaper, TrendingUp, Megaphone, ShieldAlert 
 import { useTickerData } from "../hooks/useTickerData";
 
 export const AnnouncementTicker = () => {
-  const { tickerData, loading } = useTickerData();
+  const { tickerData, loading, error } = useTickerData();
 
   // If there's an active earthquake alert (mag >= 5.0)
   const isAlertActive = !!tickerData?.bmkgAlert;
@@ -68,10 +68,22 @@ export const AnnouncementTicker = () => {
       
       {/* Marquee Content */}
       <div className="flex-grow overflow-hidden relative h-full flex items-center">
-        {loading || items.length === 0 ? (
+        {loading ? (
           <div className="flex items-center justify-center w-full h-full">
             <span className="font-body text-sm opacity-60 tracking-wide">
-              {loading ? "Memuat informasi terkini..." : "Tidak ada informasi saat ini."}
+              Memuat informasi terkini...
+            </span>
+          </div>
+        ) : error && !tickerData ? (
+          <div className="flex items-center justify-center w-full h-full">
+            <span className="font-body text-sm text-red-500 opacity-80 tracking-wide">
+              Gagal memuat informasi terkini.
+            </span>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex items-center justify-center w-full h-full">
+            <span className="font-body text-sm opacity-60 tracking-wide">
+              Tidak ada informasi saat ini.
             </span>
           </div>
         ) : (

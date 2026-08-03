@@ -1,104 +1,63 @@
-# Architecture
+# Architecture Overview
 
-**Analysis Date:** 2026-07-02
+**Analysis Date:** 2026-08-03
 
-## Pattern Overview
+## Architectural Pattern
 
-**Overall:** Decoupled Full-Stack Web Application (Express API + React TV Dashboard).
+The application follows a decoupled full-stack architecture optimized for 24/7 corporate TV wall displays and internal administrative management:
 
-**Key Characteristics:**
-- **Asymmetric Dockerized Services:** Backend handles heavy scraping workloads (Chromium execution via Puppeteer) and API endpoints; frontend-display operates as a thin client serving HTML/JS and fetching data.
-- **Tonal Layering & No-Lines UI:** The frontend closely follows the Material Design 3 design system outlined in `BLACKBOX.md` with borders replaced by tonal shifts.
-- **Self-Healing Cron Scraper:** Backend periodically triggers a Puppeteer script that refreshes database records. A lock mechanism ensures overlapping runs do not occur.
+1. **Backend Layer:** Express REST API server backed by a PostgreSQL database via Prisma ORM, featuring headless browser scraping (Puppeteer) and automated background cron tasks (`node-cron`).
+2. **Frontend Layer:** React 19 SPA (Single Page Application) with Tailwind CSS and Framer Motion, delivering responsive Bento-grid TV displays and a full-fledged CMS administration dashboard.
+3. **Deployment Container Mesh:** Docker Compose orchestration containing Postgres `:6000`, Express API `:6001`, and Nginx `:6002` reverse proxying `/api/` traffic.
 
-## Layers
+```
+                      +-----------------------------------+
+                      |      TV Display / Kiosk Web       |
+                      |   (frontend-display on :6002)     |
+                      +-----------------+-----------------+
+                                        |
+                             HTTP REST /api Calls
+                                        |
+                                        v
+                      +-----------------+-----------------+
+                      |     Nginx Reverse Proxy           |
+                      |     (frontend-display container)  |
+                      +-----------------+-----------------+
+                                        |
+                                        v
+                      +-----------------+-----------------+
+                      |    Express API Backend            |
+                      |    (backend on :6001)             |
+                      +----+-----------------------+------+
+                           |                       |
+            Cron / Puppeteer Scraper        Prisma ORM
+                           |                       |
+                           v                       v
+               [ sarpras-ppkasn Portal ]     +-----+--------------+
+                                             | PostgreSQL Database|
+                                             | (postgres on :6000)|
+                                             +--------------------+
+```
 
-### Backend Layers
+## Core Subsystems & Data Flow
 
-**Route Layer:**
-- Purpose: Map HTTP endpoints to handlers and parse incoming requests.
-- Contains: `backend/src/routes/display.ts` and `backend/src/routes/sync.ts`.
-- Depends on: Services, utilities, and Prisma client.
+### 1. Data Aggregation & Display Subsystem (`/api/display`)
+- **Flow:** Frontend display components poll `/api/display/data` or `/api/display/traffic` every X seconds/minutes.
+- **Backend Handler:** [backend/src/routes/display.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/display.ts) fetches `Announcement`, `Meeting`, `Kpi`, `DisplaySettings`, `AgendaEvent`, `EmployeeLeave` records from Postgres.
+- **Prayer Times:** Computed dynamically on-the-fly using `praytimes` in [backend/src/utils/prayerTimes.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/utils/prayerTimes.ts) for the current date/city instead of pulling from DB.
 
-**Service Layer:**
-- Purpose: Execute business logic and orchestrate integrations.
-- Contains:
-  - `backend/src/services/scraper.ts` (Puppeteer browser control and DOM scraping).
-  - `backend/src/services/ticker.ts` (Aggregates BMKG, RSS news, Google Sheets CSV, and finance data).
-- Depends on: Prisma client, external services.
+### 2. Automated Scraper Subsystem (`scraper.ts` & `slidesScraper.ts`)
+- **Flow:** Boot-up trigger (10s delay) or recurring 30-minute cron job fires `scrapeMeetings()`.
+- **Backend Execution:** Puppeteer launches headless Chromium in the Alpine backend container, navigates to the internal PPKASN Sarpras portal, extracts meeting/reservation rows, normalizes date/time/room data, and performs upsert operations into the `Meeting` database table.
 
-**Data Access Layer:**
-- Purpose: Provide database ORM interface.
-- Contains: `backend/src/prisma.ts` (Prisma client singleton) and `backend/prisma/schema.prisma`.
+### 3. CMS Administration & Management Subsystem (`CmsDashboard.tsx` & `/api/agenda`)
+- **Flow:** Authorized administrators sign in via Google OAuth (`/api/auth/google`).
+- **Authorization:** `authMiddleware` validates JWT/Google token against `ADMIN_GOOGLE_EMAIL`.
+- **Management:** CRUD endpoints in [backend/src/routes/agenda.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/agenda.ts) and [backend/src/routes/sync.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/sync.ts) allow admins to manage agenda items, employee leave schedules, system settings, and trigger manual synchronization jobs.
 
-### Frontend Layers
+## System Entry Points
 
-**Component Layer:**
-- Purpose: Render widgets and layouts based on UI specifications.
-- Contains: `frontend-display/src/components/*` (Clock, Weather, PrayerTimes, MeetingList, Ticker, etc.).
-- Depends on: UI components, React hooks.
-
-**State & Data Hook Layer:**
-- Purpose: Fetch API data and manage React state.
-- Contains: `frontend-display/src/hooks/useDisplayData.ts`.
-- Depends on: `frontend-display/src/api.ts` (fetch requests).
-
-## Data Flow
-
-### Scheduled Scrape Flow (Cron/Boot)
-1. Backend boots up or cron triggers after 30 minutes.
-2. `scrapeMeetings()` from `backend/src/services/scraper.ts` checks `isScraping` lock.
-3. Puppeteer launches headless browser, navigates to `https://sarpras-ppkasn.vercel.app/room`.
-4. Page grid is crawled to find active booking cells, clicking each to trigger a modal.
-5. Modal data is extracted via regex, formatted into unified schemas (with Asia/Jakarta timezone offsets).
-6. Existing meetings for the current month are removed and new records inserted into PostgreSQL via Prisma.
-
-### Dashboard Data Request Flow
-1. React frontend mounts `App.tsx` and calls the `useDisplayData()` hook.
-2. Hook performs parallel fetch requests to `/api/display/data` and `/api/display/ticker`.
-3. `/api/display/data` route handler:
-   - Fetches this month's meetings from PostgreSQL.
-   - De-duplicates/groups meetings sharing identical times and names but distinct locations.
-   - Computes Islamic prayer times locally using `praytimes` utility for the Jakarta Selatan coordinate.
-4. Response containing meeting list and prayer times is returned to React.
-5. React updates local state, re-rendering UI widgets on the grid.
-
-## Key Abstractions
-
-**Scraper Lock (`isScraping`):**
-- Purpose: Prevent concurrent scraping executions.
-- Pattern: In-memory boolean flag checking within `scraper.ts`.
-
-**Prayer Time Calculator (`getPrayerTimesForToday`):**
-- Purpose: Abstract away prayer time math.
-- Pattern: Wrapper function in `backend/src/utils/prayerTimes.ts` utilizing the `praytimes` npm library with hardcoded coordinates.
-
-**Infinite Marquee Scroll (`MeetingList` and `AnnouncementTicker`):**
-- Purpose: Smooth animation of lists and text on TV.
-- Pattern: Custom Tailwind CSS transitions, CSS animations, and `framer-motion` hooks.
-
-## Entry Points
-
-**Backend Service Entry:**
-- Location: `backend/src/index.ts`
-- Responsibilities: Launches Express server, maps API routes, registers global middleware, initializes cron scheduler.
-
-**Frontend UI Entry:**
-- Location: `frontend-display/src/index.tsx`
-- Responsibilities: Mounts the main React application tree onto the root DOM element.
-
-## Error Handling
-
-**Backend Route Level:**
-- Custom middleware `backend/src/middleware/errorHandler.ts` catches unhandled exceptions in routes and returns a formatted JSON response (`status: 500`).
-
-**Scraper Fail-Safes:**
-- Puppeteer logic is wrapped in `try/catch/finally` blocks ensuring that even if page loading fails or times out, the browser closes gracefully and the `isScraping` lock is reset.
-
-**Frontend Error Boundary:**
-- If the backend is unreachable or returns a 500 error, `App.tsx` catches the failure and renders a full-screen error dialog rather than crashing the browser.
-
----
-
-*Architecture analysis: 2026-07-02*
-*Update when major patterns change*
+- **Backend Server Entry:** [backend/src/index.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/index.ts) initializes Express middleware, mounts API routers, starts cron schedulers, and listens on `PORT` (6001).
+- **Backend Docker Boot:** [backend/entrypoint.sh](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/entrypoint.sh) executes `npx prisma migrate deploy` prior to launching the TypeScript runtime via `tsx`.
+- **Frontend App Entry:** [frontend-display/src/index.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/index.tsx) mounts `<App />` into the DOM.
+- **Frontend Routing Logic:** [frontend-display/src/App.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/App.tsx) toggles between standard Bento TV view (`MeetingList`, `Header`, etc.), standalone full-screen TV view (`AgendaDashboard`), and administrative view (`CmsDashboard`) based on URL search query parameters (e.g. `?mode=agenda`, `?mode=cms`).

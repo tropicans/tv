@@ -1,101 +1,45 @@
-# Testing Patterns
+# Testing Strategy & Patterns
 
-**Analysis Date:** 2026-07-02
+**Analysis Date:** 2026-08-03
 
-## Test Framework
+## Testing Architecture
 
-**Runner:**
-- Jest (configured and run via `react-scripts` inside `frontend-display/`).
+Testing focuses primarily on frontend component correctness, responsive UI layouts, and API contract integration.
 
-**Assertion Library:**
-- Jest default assertions (`expect`).
-- Matchers: `toBe`, `toEqual`, `toHaveLength`, `toHaveClass`, `getAttribute`.
+### Test Runner & Libraries
+- **Test Runner:** Jest (integrated via `react-scripts test` in `frontend-display`).
+- **DOM Assertions:** `@testing-library/react` `^16.3.2` and `@testing-library/jest-dom` `^6.9.1`.
+- **Environment:** `jsdom` test environment configured via Create React App.
 
-**Run Commands:**
+## Test File Locations & Coverage
+
+All frontend unit and component integration tests are co-located in the component source directory [frontend-display/src/components/](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/):
+
+1. **[AgendaDashboard.test.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/AgendaDashboard.test.tsx)** - Tests the dedicated full-screen TV agenda view, event rendering, and date formatting.
+2. **[CmsDashboardResponsive.test.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/CmsDashboardResponsive.test.tsx)** - Verifies responsive drawer toggle and mobile viewport behaviors for the CMS dashboard.
+3. **[CmsDashboardSidebar.test.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/CmsDashboardSidebar.test.tsx)** - Tests sidebar navigation links, active route highlights, and section switching in the CMS.
+4. **[MeetingList.test.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/MeetingList.test.tsx)** - Tests rendering of room meeting schedules, location badges, and empty/loading states.
+5. **[ResponsiveLayout.test.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/components/ResponsiveLayout.test.tsx)** - Tests multi-breakpoint grid layout rendering for smart TV screens.
+
+> [!NOTE]
+> [frontend-display/src/App.test.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/App.test.tsx) contains default CRA template code (`learn react`) and is not an active behavioral test.
+
+## Running Tests
+
+Execution commands for the frontend test suite:
+
 ```bash
-# Run frontend test suite (runs in interactive watch mode by default)
+# Navigate to frontend package directory
 cd frontend-display
+
+# Run test suite in watch mode (interactive)
 npm test
 
-# Run tests in CI / non-interactive mode
-cd frontend-display
-CI=true npm test
+# Run test suite non-interactively in CI environment
+npm test -- --watchAll=false
 ```
 
-## Test File Organization
+## Mocking & Integration Test Patterns
 
-**Location:**
-- Test files are collocated with the source code or components they test.
-- Example: `frontend-display/src/components/MeetingList.test.tsx` sits right next to `frontend-display/src/components/MeetingList.tsx`.
-
-**Naming:**
-- Unit and component tests: `*.test.tsx`.
-
-**Structure:**
-```
-frontend-display/src/
-  components/
-    MeetingList.tsx
-    MeetingList.test.tsx
-  App.tsx
-  App.test.tsx
-```
-
-## Test Structure
-
-**Suite Organization:**
-Tests use standard `describe` and `it` blocks from Jest. Mocking is declared at the top of the file to intercept complex module behaviors.
-
-```typescript
-import React from 'react';
-import { render, screen } from '@testing-library/react';
-import MeetingList from './MeetingList';
-
-// Mock framer-motion animations
-jest.mock('framer-motion', () => ({
-  useAnimationFrame: jest.fn(),
-}));
-
-describe('MeetingList Component', () => {
-  it('renders meetings and highlights all today\'s meetings', () => {
-    // Arrange
-    render(<MeetingList meetings={mockMeetings} />);
-
-    // Act & Assert
-    const syncMeetings = screen.getAllByText('Cloud Infrastructure Sync');
-    expect(syncMeetings).toHaveLength(2);
-  });
-});
-```
-
-## Mocking
-
-**Framework:**
-- Jest module mocks via `jest.mock()`.
-
-**Common Mocks:**
-- `framer-motion`: Mocked in React test environments to prevent lifecycle/animation loops from blocking or throwing errors in Jest JSDOM.
-- Backend API mocks: Currently, the frontend tests use in-memory data structures passed directly via props rather than mocking global fetch requests.
-
-## Fixtures and Factories
-
-**Mock Data:**
-- Simple arrays of objects modeled after Prisma schemas are defined directly within test files (e.g. `mockMeetings` in `MeetingList.test.tsx`).
-
-## Coverage
-
-- No specific coverage goals, config files, or badges are enforced in this repository.
-
-## Test Types
-
-**Component/Unit Tests:**
-- Validate component states, styling classes (e.g., confirming `agenda-highlighted` is applied to today's meetings), list duplication (infinite loop calculations), and properties.
-- Executed on JSDOM.
-
-**Backend integration tests:**
-- No automated backend tests exist. Verification is done manually by running the application inside Docker Compose and inspecting console output/database tables.
-
----
-
-*Testing analysis: 2026-07-02*
-*Update when test patterns change*
+- **API Mocking:** Frontend unit tests mock module calls from [frontend-display/src/api.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/api.ts) using `jest.mock('../api')` to verify component rendering without making live HTTP calls.
+- **Backend Manual Verification Script:** The backend includes a focused standalone date filter verification script at [backend/src/test_date_filter.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/test_date_filter.ts) for testing Prisma date queries directly.

@@ -1,122 +1,98 @@
-# Codebase Structure
+# Codebase Directory Structure
 
-**Analysis Date:** 2026-07-02
+**Analysis Date:** 2026-08-03
 
-## Directory Layout
+## Root Layout
 
 ```
-[project-root]/
-├── .agents/            # GSD agent config, skills, workflows, and templates
-├── backend/            # Express.js REST API and Puppeteer Scraper
-│   ├── prisma/         # Prisma schema, seed scripts, and SQL migrations
-│   └── src/            # Backend TypeScript source code
-│       ├── controllers/# Controller definitions (empty/optional placeholders)
-│       ├── middleware/ # Express middleware (e.g., error handler)
-│       ├── routes/     # REST API routes (display API and scraper triggers)
-│       ├── services/   # Scrapers, RSS aggregators, and background jobs
-│       ├── types/      # TypeScript declarations
-│       └── utils/      # Prayer time and timezone offset calculators
-├── frontend-display/   # Create React App dashboard UI
-│   ├── src/            # React TypeScript source code
-│   │   ├── assets/     # Branding assets, logos, and illustrations
-│   │   ├── components/ # Individual dashboard widget cards
-│   │   │   └── ui/     # Core primitives (radial backgrounds, pills)
-│   │   ├── hooks/      # Custom React hooks for data aggregation
-│   │   └── lib/        # Utility styling functions (e.g., tailwind merger)
-│   └── nginx.conf      # Production Nginx reverse-proxy configuration
-├── stitch/             # Multi-product visual and code design prototypes
-├── docker-compose.yml  # Orchestrates PostgreSQL, backend, and frontend containers
-└── README.md           # Developer startup documentation
+.
+├── .agents/               # Agent configuration, tools, and skills definitions
+├── .blackbox/             # Blackbox project metadata and history
+├── .planning/             # GSD planning documents and codebase map
+│   └── codebase/          # Codebase documentation (STACK, ARCHITECTURE, etc.)
+├── backend/               # Express + Prisma + Puppeteer backend application
+├── frontend-display/      # React + Tailwind CSS corporate TV frontend application
+├── stitch/                # Visual design system references & HTML prototypes (non-runtime)
+├── AGENTS.md              # AI pair-programming instructions & workspace rules
+├── BLACKBOX.md            # Visual design notes for stitch references
+├── docker-compose.yml     # Multi-container orchestration (Postgres, Backend, Frontend)
+└── README.md              # High-level workspace overview
 ```
 
-## Directory Purposes
+## Backend Directory (`backend/`)
 
-**backend/src/routes:**
-- Purpose: Exposes HTTP endpoints to the frontend.
-- Contains: `display.ts` (retrieves dashboard schedules and ticker feeds) and `sync.ts` (triggers scraper run).
-- Key files: `display.ts`.
+```
+backend/
+├── prisma/
+│   ├── migrations/        # SQL migration history
+│   ├── schema.prisma      # Prisma data model definitions
+│   └── seed.ts            # Initial seed script for DB initialization
+├── src/
+│   ├── middleware/        # Express middleware (auth, error handling)
+│   ├── routes/            # Express API endpoint router modules
+│   │   ├── agenda.ts      # Agenda and leave management endpoints
+│   │   ├── auth.ts        # Google OAuth verification & authMiddleware
+│   │   ├── display.ts     # Public display widget data endpoints
+│   │   └── sync.ts        # Manual sync trigger endpoints
+│   ├── services/          # Business logic & external scraping background jobs
+│   │   ├── scraper.ts     # Puppeteer scraper for room meetings
+│   │   ├── slidesScraper.ts # Scraper for Google Slides content
+│   │   └── ticker.ts      # Google Sheets CSV ticker synchronization
+│   ├── utils/             # Helper utilities (e.g. prayerTimes.ts)
+│   ├── index.ts           # Main Express server entry point
+│   ├── prisma.ts          # Shared Prisma client singleton instance
+│   └── test_date_filter.ts # Development date utility test script
+├── Dockerfile             # Multi-stage Docker build with Chromium dependencies
+├── entrypoint.sh          # Container startup script (Prisma migrate + node start)
+├── package.json           # Backend dependency manifest & npm scripts
+└── tsconfig.json          # TypeScript compiler configuration
+```
 
-**backend/src/services:**
-- Purpose: Integrates with third-party sites and data streams.
-- Contains: `scraper.ts` (crawls meetings using Puppeteer) and `ticker.ts` (caches BMKG, RSS feeds, CSV documents, and rates).
-- Key files: `scraper.ts`.
+## Frontend Directory (`frontend-display/`)
 
-**backend/prisma:**
-- Purpose: Manages database models, tables, and seeding logic.
-- Contains: `schema.prisma` (PostgreSQL schema definition) and `seed.ts` (initial dummy data).
-- Key files: `schema.prisma`.
+```
+frontend-display/
+├── public/                # Static HTML assets & favicon
+├── src/
+│   ├── assets/            # Static imagery and media assets
+│   ├── components/        # React UI display widgets & CMS components
+│   │   ├── ui/            # Reusable primitive UI subcomponents
+│   │   ├── AgendaDashboard.tsx   # Standalone full-screen Agenda TV view
+│   │   ├── AnnouncementTicker.tsx# Scrolling announcement banner
+│   │   ├── CanvaEmbed.tsx        # Canva design embed container
+│   │   ├── Clock.tsx             # Digital clock & date header display
+│   │   ├── CmsDashboard.tsx      # Comprehensive CMS Admin management UI
+│   │   ├── FeaturedAnnouncement.tsx # Featured hero announcement banner
+│   │   ├── Header.tsx            # Top TV banner header (logo, clock, status)
+│   │   ├── HourlyWeather.tsx     # Weather widget with hourly forecasts
+│   │   ├── KpiCards.tsx          # Key Performance Indicator metrics cards
+│   │   ├── MeetingList.tsx       # Live room reservation schedule list
+│   │   ├── OfficeStatus.tsx      # Corporate office status indicator
+│   │   ├── PrayerTimes.tsx       # Islamic prayer times display widget
+│   │   └── VideoEmbed.tsx        # Video streaming / promo embed container
+│   ├── hooks/             # Custom React hooks (state/fetching wrappers)
+│   ├── lib/               # Utility functions (cn styling helpers)
+│   ├── api.ts             # Typed API client functions for backend calls
+│   ├── App.css            # Custom CSS overrides
+│   ├── App.tsx            # Root React application layout & mode switching
+│   ├── index.css          # Tailwind CSS directives & global styling
+│   ├── index.tsx          # React DOM root render entry point
+│   └── types.ts           # Shared TypeScript interfaces & types
+├── nginx.conf             # Nginx reverse proxy & static file server config
+├── Dockerfile             # Multi-stage build (Node build -> Nginx static host)
+├── package.json           # Frontend dependency manifest & CRA scripts
+└── tailwind.config.js     # Tailwind CSS theme customization & tokens
+```
 
-**frontend-display/src/components:**
-- Purpose: Modular interface widgets optimized for TV viewports.
-- Contains: Widgets such as `PrayerTimes.tsx`, `MeetingList.tsx`, `HourlyWeather.tsx`, and `AnnouncementTicker.tsx`.
-- Key files: `MeetingList.tsx` (handles dynamic scrolling agenda lists).
+## Key Location Reference Table
 
-**stitch:**
-- Purpose: Acts as a design-reference sandbox. Contains HTML prototypes and visuals.
-- Contains: Static pages mirroring product specifications. Not part of the runtime code.
-
-## Key File Locations
-
-**Entry Points:**
-- `backend/src/index.ts`: Boots Express API, triggers initial scrape, starts cron schedules.
-- `frontend-display/src/index.tsx`: Launches React UI.
-
-**Configuration:**
-- `docker-compose.yml`: Binds database, API, and static file servers.
-- `backend/package.json` / `frontend-display/package.json`: Dependency manifests.
-- `.env.example` / `.env`: Global environment blueprints.
-
-**Core Logic:**
-- `backend/src/services/scraper.ts`: Scraper engine.
-- `backend/src/utils/prayerTimes.ts`: Local prayer time calculations.
-
-**Testing:**
-- `frontend-display/src/components/MeetingList.test.tsx`: Visual layout unit tests.
-
-**Documentation:**
-- `README.md`: Set up instructions.
-- `BLACKBOX.md`: Layout design details.
-
-## Naming Conventions
-
-**Files:**
-- `kebab-case.ts / .tsx`: Standard files in backend/frontend.
-- `PascalCase.tsx`: React components (`MeetingList.tsx`, `CanvaEmbed.tsx`).
-- `*.test.tsx`: Test runner specs.
-- `camelCase.ts`: Utility files (`prayerTimes.ts`).
-
-**Directories:**
-- `kebab-case`: General directories (`frontend-display`).
-- Plural nouns for folders: `components`, `routes`, `services`, `hooks`.
-
-## Where to Add New Code
-
-**New Scraper / Background Task:**
-- Implementation: `backend/src/services/[task-name].ts`
-- Scheduling: Wire into cron scheduler inside `backend/src/index.ts`.
-
-**New Dashboard Widget:**
-- Component code: `frontend-display/src/components/[WidgetName].tsx`
-- Layout: Mount inside grid layout in `frontend-display/src/App.tsx`.
-- Mocking/Testing: Create companion file `frontend-display/src/components/[WidgetName].test.tsx`.
-
-**New Route Handler:**
-- Definition: Add to `backend/src/routes/` under appropriate namespace.
-- Register: Initialize in `backend/src/index.ts`.
-
-## Special Directories
-
-**backend/dist:**
-- Purpose: Compiled Javascript output for backend production.
-- Source: Generated by `npm run build` (`tsc`).
-- Committed: No (in `.gitignore`).
-
-**frontend-display/build:**
-- Purpose: Production optimized assets for the frontend.
-- Source: Generated by `npm run build` (`react-scripts build`).
-- Committed: No (in `.gitignore`).
-
----
-
-*Structure analysis: 2026-07-02*
-*Update when directory structure changes*
+| Target Component | Source Location | Description |
+|------------------|-----------------|-------------|
+| Backend Entrypoint | [backend/src/index.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/index.ts) | Express app setup, middleware, cron, server listener |
+| Prisma Schema | [backend/prisma/schema.prisma](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/prisma/schema.prisma) | PostgreSQL database model schemas |
+| Meeting Scraper | [backend/src/services/scraper.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/services/scraper.ts) | Puppeteer Web scraper for sarpras meetings |
+| Display Router | [backend/src/routes/display.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/backend/src/routes/display.ts) | `/api/display` REST API handlers |
+| Frontend Entrypoint | [frontend-display/src/index.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/index.tsx) | CRA React DOM mount |
+| Main App Layout | [frontend-display/src/App.tsx](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/App.tsx) | App mode switching & layout assembly |
+| API Client | [frontend-display/src/api.ts](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/frontend-display/src/api.ts) | Frontend fetch helpers targeting `/api/` |
+| Container Orchestration | [docker-compose.yml](file:///c:/Users/yudhiar/Downloads/oprek/Dev/tv/docker-compose.yml) | Docker service definitions (`postgres`, `backend`, `frontend-display`) |
