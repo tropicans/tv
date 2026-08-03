@@ -231,15 +231,15 @@ const MeetingList: React.FC<Props> = ({ meetings: rawMeetings }) => {
                   let displayTitle = meeting.title;
                   let institution = null;
                   
-                  const matchParen = displayTitle.match(/^(.*?)\s*\((.+)\)$/);
-                  if (matchParen) {
-                    displayTitle = matchParen[1];
-                    institution = matchParen[2];
+                  const matchHyphen = displayTitle.match(/^(.*)\s+-\s+(.+)$/);
+                  if (matchHyphen) {
+                    displayTitle = matchHyphen[1];
+                    institution = matchHyphen[2];
                   } else {
-                    const matchHyphen = displayTitle.match(/^(.*?)\s+-\s+(.+)$/);
-                    if (matchHyphen) {
-                      displayTitle = matchHyphen[1];
-                      institution = matchHyphen[2];
+                    const matchParen = displayTitle.match(/^(.*)\s*\((.+)\)$/);
+                    if (matchParen) {
+                      displayTitle = matchParen[1];
+                      institution = matchParen[2];
                     }
                   }
                   

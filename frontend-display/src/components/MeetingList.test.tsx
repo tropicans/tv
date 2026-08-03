@@ -71,4 +71,27 @@ describe('MeetingList Component', () => {
       expect(card.getAttribute('data-index')).toBe(index.toString());
     });
   });
+
+  it('correctly parses activity title and institution for complex titles with parentheses', () => {
+    const complexMeeting: Meeting = {
+      id: '4',
+      title: 'Pelatihan Peningkatan Kapasitas Pustakawan Perpustakaan Khusus di Wilayah Jakarta, Bogor, Depok, Tangerang, dan Bekasi (Jabodetabek). - PPKASN (Kemensetneg)',
+      location: 'Ruang Auditorium',
+      locationType: 'physical',
+      startTime: new Date().toISOString(),
+      endTime: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      status: 'confirmed',
+      attendees: 60,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    render(<MeetingList meetings={[complexMeeting]} />);
+
+    // Expecting the title to contain (Jabodetabek). and not get truncated
+    expect(screen.getByText('Pelatihan Peningkatan Kapasitas Pustakawan Perpustakaan Khusus di Wilayah Jakarta, Bogor, Depok, Tangerang, dan Bekasi (Jabodetabek).')).toBeInTheDocument();
+    
+    // Expecting the institution to be PPKASN (Kemensetneg)
+    expect(screen.getByText('PPKASN (Kemensetneg)')).toBeInTheDocument();
+  });
 });
