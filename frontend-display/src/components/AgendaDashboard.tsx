@@ -45,6 +45,15 @@ export const AgendaDashboard: React.FC = () => {
   const [activeWeek, setActiveWeek] = useState<1 | 2>(1);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
+  const getCutiMonthTitle = (): string => {
+    const months = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+    const now = new Date();
+    return `${months[now.getMonth()]} ${now.getFullYear()}`;
+  };
+
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
@@ -95,7 +104,7 @@ export const AgendaDashboard: React.FC = () => {
 
     const startScroll = () => {
       scrollInterval = setInterval(() => {
-        const { scrollTop, scrollHeight, clientHeight } = container;
+        const { scrollHeight, clientHeight } = container;
         
         // If content fits completely, don't scroll
         if (scrollHeight <= clientHeight) return;
@@ -137,17 +146,7 @@ export const AgendaDashboard: React.FC = () => {
     };
   }, [data, isMobile]);
 
-  // Find minimum date from active agenda items to use as baseline
-  const getMinDate = (): Date => {
-    if (!data || !data.agenda || data.agenda.length === 0) return new Date();
-    
-    let min = new Date(data.agenda[0].date);
-    for (const item of data.agenda) {
-      const d = new Date(item.date);
-      if (d < min) min = d;
-    }
-    return min;
-  };
+
 
   // Get Monday of the week containing date d
   const getMonday = (d: Date) => {
@@ -219,9 +218,9 @@ export const AgendaDashboard: React.FC = () => {
     );
   }
 
-  // Calculate dynamic Monday baselines
-  const minDate = getMinDate();
-  const mondayWeek1 = getMonday(minDate);
+  // Calculate dynamic Monday baselines based on current date
+  const today = new Date();
+  const mondayWeek1 = getMonday(today);
   const mondayWeek2 = new Date(mondayWeek1);
   mondayWeek2.setDate(mondayWeek2.getDate() + 7);
 
@@ -380,7 +379,7 @@ export const AgendaDashboard: React.FC = () => {
                   Cuti Pegawai
                 </h3>
                 <span className="font-label text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 block">
-                  Juli 2026
+                  {getCutiMonthTitle()}
                 </span>
               </div>
             </div>

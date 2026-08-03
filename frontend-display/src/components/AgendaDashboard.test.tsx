@@ -46,6 +46,12 @@ jest.mock('./AnnouncementTicker', () => ({
 describe('AgendaDashboard Date Formatting Bug Test', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-07-06T00:00:00.000Z"));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('reproduces the bug where Wednesday 08 Juli 2026 displays as 08 Januari 2026 when there are no events', async () => {
