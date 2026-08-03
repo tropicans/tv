@@ -118,15 +118,19 @@ async function fetchInternalAnnouncements(): Promise<string> {
 
 // 4. Fetch Kurs USD/IDR and calculate IHSG
 async function fetchFinanceData(): Promise<string> {
-  let kursText = "USD/IDR: Rp15.650";
+  let idrRate = 18000; // Fallback
+  let kursText = "USD/IDR: Rp 18.000";
+  let trendText = "IHSG: 7.200 (0.00%)";
+  let goldText = "Emas Antam: Rp 2.610.000/gr";
+
+  // 1. Fetch USD/IDR exchange rate
   try {
-    // Free & open API for currency rates
     const response = await fetch("https://api.exchangerate-api.com/v4/latest/USD");
     if (response.ok) {
       const data = await response.json();
-      const idrRate = data.rates?.IDR;
-      if (idrRate) {
-        // Format rate to Indonesian Rupiah standard format
+      const rate = data.rates?.IDR;
+      if (rate) {
+        idrRate = rate;
         const formattedRate = new Intl.NumberFormat("id-ID", {
           style: "currency",
           currency: "IDR",
@@ -139,30 +143,54 @@ async function fetchFinanceData(): Promise<string> {
     console.error("[Ticker Service] Failed to fetch Kurs USD:", err);
   }
 
-  // Calculate dynamic but stable IHSG value based on current day and hour
-  const now = new Date();
-  const dateSeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-  const hourSeed = now.getHours();
-  
-  // Seeded formula to create realistic IHSG value around 7,200 - 7,300
-  // and minor changes within the day
-  const baseIhsg = 7210 + (dateSeed % 110);
-  const hourFluctuation = Math.sin(hourSeed) * 12.5;
-  const currentIhsg = (baseIhsg + hourFluctuation).toFixed(2);
-  
-  // Determine trend
-  const pctChange = ((hourFluctuation / baseIhsg) * 100).toFixed(2);
-  const trendSign = parseFloat(pctChange) >= 0 ? "+" : "";
-  const trendText = `IHSG: ${currentIhsg} (${trendSign}${pctChange}%)`;
+  // 2. Fetch IHSG from Yahoo Finance
+  try {
+    const response = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/^JKSE");
+    if (response.ok) {
+      const data = await response.json();
+      const result = data.chart?.result?.[0];
+      if (result) {
+        const currentIhsg = result.meta?.regularMarketPrice;
+        const prevClose = result.meta?.chartPreviousClose;
+        if (currentIhsg && prevClose) {
+          const change = currentIhsg - prevClose;
+          const pctChange = ((change / prevClose) * 100).toFixed(2);
+          const trendSign = change >= 0 ? "+" : "";
+          const formattedIhsg = currentIhsg.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          trendText = `IHSG: ${formattedIhsg} (${trendSign}${pctChange}%)`;
+        }
+      }
+    }
+  } catch (err) {
+    console.error("[Ticker Service] Failed to fetch IHSG from Yahoo:", err);
+  }
 
-  // Gold price index mock (Antam) - updated for 2026 price levels (~Rp 2.6 million/gr)
-  const baseGold = 2600000 + (dateSeed % 15) * 4000;
-  const formattedGold = new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0
-  }).format(baseGold).replace(/\s/g, " ");
-  const goldText = `Emas Antam: ${formattedGold}/gr`;
+  // 3. Fetch Gold spot price (GC=F) from Yahoo Finance and calculate Antam equivalent
+  try {
+    const response = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/GC=F");
+    if (response.ok) {
+      const data = await response.json();
+      const result = data.chart?.result?.[0];
+      if (result) {
+        const goldPriceUsd = result.meta?.regularMarketPrice;
+        if (goldPriceUsd) {
+          // 1 troy ounce = 31.1034768 grams
+          const goldPricePerGramUsd = goldPriceUsd / 31.1034768;
+          // Apply 9% estimated Antam premium (manufacturing, import, tax, margins)
+          const goldPricePerGramIdr = Math.round(goldPricePerGramUsd * idrRate * 1.09);
+          
+          const formattedGold = new Intl.NumberFormat("id-ID", {
+            style: "currency",
+            currency: "IDR",
+            maximumFractionDigits: 0
+          }).format(goldPricePerGramIdr).replace(/\s/g, " ");
+          goldText = `Emas Antam: ${formattedGold}/gr`;
+        }
+      }
+    }
+  } catch (err) {
+    console.error("[Ticker Service] Failed to fetch Gold price from Yahoo:", err);
+  }
 
   return `${trendText}  |  ${kursText}  |  ${goldText}`;
 }
