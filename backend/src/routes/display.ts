@@ -9,12 +9,24 @@ router.get("/data", async (_req: Request, res: Response) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
+  const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+  const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 999);
+
   const rawMeetings = await prisma.meeting.findMany({
     where: {
-      startTime: {
-        gte: new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0),
-        lte: new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59, 999),
-      },
+      OR: [
+        {
+          endTime: null,
+          startTime: {
+            gte: startOfMonth,
+            lte: endOfMonth,
+          },
+        },
+        {
+          endTime: { not: null, gte: startOfMonth },
+          startTime: { lte: endOfMonth },
+        },
+      ],
     },
     orderBy: { startTime: "asc" },
   });
