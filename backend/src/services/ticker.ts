@@ -155,8 +155,8 @@ async function fetchFinanceData(): Promise<string> {
   const trendSign = parseFloat(pctChange) >= 0 ? "+" : "";
   const trendText = `IHSG: ${currentIhsg} (${trendSign}${pctChange}%)`;
 
-  // Gold price index mock (Antam)
-  const baseGold = 1115000 + (dateSeed % 15) * 2000;
+  // Gold price index mock (Antam) - updated for 2026 price levels (~Rp 2.6 million/gr)
+  const baseGold = 2600000 + (dateSeed % 15) * 4000;
   const formattedGold = new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
