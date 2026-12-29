@@ -1,5 +1,6 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAnimationFrame } from "framer-motion";
+import { Calendar, Pause, Play } from "lucide-react";
 import { Meeting } from "../types";
 
 interface Props {
@@ -48,8 +49,8 @@ function getStatusLabel(status: string): string {
 }
 
 function getStatusStyle(status: string): string {
-  if (status === "in_progress") return "text-outline font-bold uppercase";
-  return "";
+  if (status === "in_progress") return "font-bold uppercase text-blue-700";
+  return "text-slate-700";
 }
 
 function getLocationIcon(locationType: string): string {
@@ -57,14 +58,25 @@ function getLocationIcon(locationType: string): string {
 }
 
 const MeetingList: React.FC<Props> = ({ meetings: rawMeetings }) => {
-  const [isMobile, setIsMobile] = React.useState(window.innerWidth < 768);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isPaused, setIsPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
   }, []);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -91,6 +103,7 @@ const MeetingList: React.FC<Props> = ({ meetings: rawMeetings }) => {
   }
   const meetings = Array.from(groupedMap.values());
 
+  const scrollPaused = isPaused || prefersReducedMotion;
   const needsScroll = meetings.length > 2;
   const displayedMeetings = (needsScroll && !isMobile) ? [...meetings, ...meetings] : meetings;
 
@@ -110,8 +123,8 @@ const MeetingList: React.FC<Props> = ({ meetings: rawMeetings }) => {
   if (nextUpcomingIndex === -1) nextUpcomingIndex = 0;
 
   useAnimationFrame((time, delta) => {
-    if (isMobile) {
-      if (contentRef.current && contentRef.current.style.transform) {
+    if (isMobile || scrollPaused) {
+      if (isMobile && contentRef.current && contentRef.current.style.transform) {
         contentRef.current.style.transform = "";
       }
       return;
@@ -164,104 +177,131 @@ const MeetingList: React.FC<Props> = ({ meetings: rawMeetings }) => {
   });
 
   return (
-    <section className="col-span-7 row-span-6 bg-[#8EC5E8] rounded-[2rem] shadow-xl p-10 flex flex-col gap-6 border border-white/40 h-auto md:h-full overflow-visible md:overflow-hidden">
-      <div className="flex items-center justify-between border-b border-indigo-900/10 pb-6 shrink-0">
-        <h3 className="font-headline text-2xl font-extrabold text-slate-900 flex items-center gap-3">
-          <span className="material-symbols-outlined text-3xl">calendar_month</span>
+    <section className="col-span-7 row-span-6 bg-[#8EC5E8] rounded-3xl shadow-md p-6 md:p-8 flex flex-col gap-5 border border-white/50 h-auto md:h-full md:min-h-0 overflow-visible md:overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900/15 pb-4 shrink-0">
+        <h2 className="font-headline text-xl md:text-2xl font-extrabold text-slate-900 flex items-center gap-3">
+          <span aria-hidden="true" className="material-symbols-outlined text-3xl">calendar_month</span>
           Agenda {new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
-        </h3>
-        <span className="font-label text-xs font-black text-slate-800 bg-white/60 px-3 py-1 rounded-full uppercase tracking-widest">
-          {meetings.length} Kegiatan
-        </span>
-      </div>
-      
-      <div 
-        ref={containerRef}
-        className="flex-1 flex flex-col overflow-hidden relative"
-        style={{
-          WebkitMaskImage: needsScroll ? 'linear-gradient(to bottom, transparent, black 10%, black 90%, transparent)' : 'none',
-          maskImage: needsScroll ? 'linear-gradient(to bottom, transparent, black 10%, black 90%, transparent)' : 'none'
-        }}
-      >
-        <div 
-          ref={contentRef}
-          className="flex flex-col gap-5"
-        >
-          {displayedMeetings.map((meeting, arrayIndex) => {
-            const index = arrayIndex % meetings.length;
-            const isActive = meeting.status === "in_progress";
-            // Highlight all meetings scheduled for today, or the closest upcoming meeting if there are none today
-            const isHighlighted = isActive || isToday(meeting.startTime) || index === nextUpcomingIndex;
-
-            return (
-              <div
-                key={`${meeting.id}-${arrayIndex}`}
-                data-index={arrayIndex}
-                className={`p-6 rounded-3xl transition-all duration-500 ease-in-out shrink-0 ${
-                  isHighlighted 
-                    ? "bg-white text-slate-900 shadow-sm scale-[1.02] agenda-highlighted" 
-                    : "bg-white/30 text-slate-900 border border-white/40"
-                }`}
-              >
-                <div className="flex justify-between items-start mb-3">
-                  <div className={`flex items-center gap-2 font-label text-sm font-black px-3 py-1.5 rounded-lg leading-none ${isHighlighted ? 'text-blue-700 bg-blue-50' : 'text-slate-800 bg-white/50'}`}>
-                    <span>{formatDate(meeting.startTime, meeting.endTime)}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {meeting.status !== "confirmed" && (
-                      <span className={`text-[10px] font-extrabold uppercase tracking-widest ${getStatusStyle(meeting.status)} ${isActive ? 'text-blue-600' : 'text-slate-700'}`}>
-                        {getStatusLabel(meeting.status)}
-                      </span>
-                    )}
-                    <span className={`material-symbols-outlined ${isHighlighted ? 'text-blue-700' : 'text-slate-700'}`}>
-                      {isActive ? 'groups' : getLocationIcon(meeting.locationType)}
-                    </span>
-                  </div>
-                </div>
-                {(() => {
-                  let displayTitle = meeting.title;
-                  let institution = null;
-                  
-                  const matchHyphen = displayTitle.match(/^(.*)\s+-\s+(.+)$/);
-                  if (matchHyphen) {
-                    displayTitle = matchHyphen[1];
-                    institution = matchHyphen[2];
-                  } else {
-                    const matchParen = displayTitle.match(/^(.*)\s*\((.+)\)$/);
-                    if (matchParen) {
-                      displayTitle = matchParen[1];
-                      institution = matchParen[2];
-                    }
-                  }
-                  
-                  return (
-                    <div className="mb-3">
-                      <h4 className="font-headline font-extrabold text-lg leading-tight line-clamp-2">
-                        {displayTitle}
-                      </h4>
-                      {institution && (
-                        <div className={`font-label text-xs uppercase tracking-wider mt-1 font-bold ${isHighlighted ? 'text-blue-600/80' : 'text-slate-500'}`}>
-                          {institution}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-                <div className="flex flex-wrap gap-2">
-                  {meeting.location.split(', ').map((loc, i) => (
-                    <div key={i} className={`inline-flex items-center gap-2 font-label text-sm font-black px-3 py-1.5 rounded-lg leading-none ${isHighlighted ? 'text-blue-700 bg-blue-50' : 'text-slate-800 bg-white/50'}`}>
-                      <span className="material-symbols-outlined text-base">
-                        {getLocationIcon(meeting.locationType)}
-                      </span>
-                      <span>{loc}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+        </h2>
+        <div className="flex items-center gap-2 shrink-0">
+          {needsScroll && !isMobile && (
+            <button
+              type="button"
+              onClick={() => setIsPaused((prev) => !prev)}
+              aria-pressed={scrollPaused}
+              aria-label={scrollPaused ? "Lanjutkan gulir otomatis agenda" : "Jeda gulir otomatis agenda"}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-white/80 text-slate-900 hover:bg-white transition-colors"
+            >
+              {scrollPaused ? <Play aria-hidden="true" className="w-4 h-4" /> : <Pause aria-hidden="true" className="w-4 h-4" />}
+            </button>
+          )}
+          <span className="font-label text-xs font-black text-slate-900 bg-white/85 px-3 py-1.5 rounded-full uppercase tracking-wider whitespace-nowrap">
+            {meetings.length} Kegiatan
+          </span>
         </div>
       </div>
+      
+      {meetings.length === 0 ? (
+        <div className="flex-1 flex flex-col items-center justify-center text-center bg-white/80 rounded-2xl p-8">
+          <Calendar aria-hidden="true" className="w-10 h-10 text-slate-700 mb-3" />
+          <p className="font-headline font-bold text-lg text-slate-900">
+            Belum ada agenda rapat bulan ini
+          </p>
+          <p className="font-body text-sm text-slate-700 mt-1">
+            Jadwal akan tampil otomatis setelah data kegiatan disinkronkan.
+          </p>
+        </div>
+      ) : (
+        <div 
+          ref={containerRef}
+          className={`flex-1 flex flex-col relative px-1 ${scrollPaused && !isMobile ? "overflow-y-auto" : "overflow-hidden"}`}
+          style={{
+            WebkitMaskImage: needsScroll && !scrollPaused && !isMobile ? 'linear-gradient(to bottom, transparent, black 8%, black 92%, transparent)' : 'none',
+            maskImage: needsScroll && !scrollPaused && !isMobile ? 'linear-gradient(to bottom, transparent, black 8%, black 92%, transparent)' : 'none'
+          }}
+        >
+          <div 
+            ref={contentRef}
+            className="flex flex-col gap-4 py-1"
+          >
+            {displayedMeetings.map((meeting, arrayIndex) => {
+              const index = arrayIndex % meetings.length;
+              const isDuplicate = arrayIndex >= meetings.length;
+              const isActive = meeting.status === "in_progress";
+              // Highlight all meetings scheduled for today, or the closest upcoming meeting if there are none today
+              const isHighlighted = isActive || isToday(meeting.startTime) || index === nextUpcomingIndex;
+
+              return (
+                <div
+                  key={`${meeting.id}-${arrayIndex}`}
+                  data-index={arrayIndex}
+                  aria-hidden={isDuplicate ? true : undefined}
+                  className={`p-5 md:p-6 rounded-2xl transition-colors duration-300 shrink-0 ${
+                    isHighlighted 
+                      ? "bg-white text-slate-900 shadow-sm ring-2 ring-primary/30 agenda-highlighted" 
+                      : "bg-white/60 text-slate-900 border border-white/60"
+                  }`}
+                >
+                  <div className="flex justify-between items-start gap-2 mb-3">
+                    <div className={`flex items-center gap-2 font-label text-sm font-black px-3 py-1.5 rounded-lg leading-none ${isHighlighted ? 'text-blue-800 bg-blue-50' : 'text-slate-800 bg-white/80'}`}>
+                      <span>{formatDate(meeting.startTime, meeting.endTime)}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {meeting.status !== "confirmed" && (
+                        <span className={`text-xs font-extrabold uppercase tracking-wider ${getStatusStyle(meeting.status)}`}>
+                          {getStatusLabel(meeting.status)}
+                        </span>
+                      )}
+                      <span aria-hidden="true" className={`material-symbols-outlined ${isHighlighted ? 'text-blue-800' : 'text-slate-700'}`}>
+                        {isActive ? 'groups' : getLocationIcon(meeting.locationType)}
+                      </span>
+                    </div>
+                  </div>
+                  {(() => {
+                    let displayTitle = meeting.title;
+                    let institution = null;
+                    
+                    const matchHyphen = displayTitle.match(/^(.*)\s+-\s+(.+)$/);
+                    if (matchHyphen) {
+                      displayTitle = matchHyphen[1];
+                      institution = matchHyphen[2];
+                    } else {
+                      const matchParen = displayTitle.match(/^(.*)\s*\((.+)\)$/);
+                      if (matchParen) {
+                        displayTitle = matchParen[1];
+                        institution = matchParen[2];
+                      }
+                    }
+                    
+                    return (
+                      <div className="mb-3">
+                        <h3 className="font-headline font-extrabold text-lg leading-tight line-clamp-2">
+                          {displayTitle}
+                        </h3>
+                        {institution && (
+                          <div className={`font-label text-xs uppercase tracking-wider mt-1 font-bold ${isHighlighted ? 'text-blue-800' : 'text-slate-700'}`}>
+                            {institution}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                  <div className="flex flex-wrap gap-2">
+                    {meeting.location.split(', ').map((loc, i) => (
+                      <div key={i} className={`inline-flex items-center gap-2 font-label text-sm font-black px-3 py-1.5 rounded-lg leading-none ${isHighlighted ? 'text-blue-800 bg-blue-50' : 'text-slate-800 bg-white/80'}`}>
+                        <span aria-hidden="true" className="material-symbols-outlined text-base">
+                          {getLocationIcon(meeting.locationType)}
+                        </span>
+                        <span>{loc}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </section>
   );
 };

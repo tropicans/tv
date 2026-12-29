@@ -116,9 +116,10 @@ describe('CMS Admin Sidebar Drawer Tests', () => {
     // Sidebar should slide in (translate-x-0)
     expect(sidebar.className).toContain('translate-x-0');
 
-    // Close button should be present inside sidebar now
-    const closeButton = screen.getByLabelText('Tutup menu sidebar');
-    expect(closeButton).toBeInTheDocument();
+    // Close button inside sidebar (first matching button) should be present
+    const closeButtons = screen.getAllByLabelText('Tutup menu sidebar');
+    expect(closeButtons.length).toBeGreaterThan(0);
+    const closeButton = closeButtons.find(el => sidebar.contains(el))!;
 
     // Close sidebar by clicking close button
     await act(async () => {
@@ -158,6 +159,17 @@ describe('CMS Admin Sidebar Drawer Tests', () => {
 
     // Sidebar should close
     expect(sidebar.className).toContain('-translate-x-full');
+
+    // Re-open and close with Escape key
+    await act(async () => {
+      fireEvent.click(toggleButton);
+    });
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+    expect(sidebar.className).toContain('-translate-x-full');
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('closes open sidebar on mobile when selecting a navigation link', async () => {

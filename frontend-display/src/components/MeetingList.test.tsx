@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import MeetingList from './MeetingList';
 import { Meeting } from '../types';
 
@@ -64,12 +64,26 @@ describe('MeetingList Component', () => {
     // Karena daftar diduplikasi untuk scroll tak terbatas, ada 4 elemen ter-highlight (0, 1, 3, 4)
     expect(highlightedElements.length).toBe(4);
 
-    // Memastikan setiap card memiliki atribut data-index yang unik sesuai posisinya di daftar tampil
+    // Memastikan setiap card memiliki atribut data-index yang unik dan duplikat ber-aria-hidden
     const cards = document.querySelectorAll('[data-index]');
     expect(cards.length).toBe(6);
     cards.forEach((card, index) => {
       expect(card.getAttribute('data-index')).toBe(index.toString());
+      if (index >= 3) {
+        expect(card.getAttribute('aria-hidden')).toBe('true');
+      }
     });
+
+    // Tombol jeda gulir otomatis bekerja
+    const pauseBtn = screen.getByRole('button', { name: 'Jeda gulir otomatis agenda' });
+    fireEvent.click(pauseBtn);
+    expect(screen.getByRole('button', { name: 'Lanjutkan gulir otomatis agenda' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('renders an informative empty state when there are no meetings', () => {
+    render(<MeetingList meetings={[]} />);
+    expect(screen.getByText('Belum ada agenda rapat bulan ini')).toBeInTheDocument();
+    expect(screen.getByText('0 Kegiatan')).toBeInTheDocument();
   });
 
   it('correctly parses activity title and institution for complex titles with parentheses', () => {

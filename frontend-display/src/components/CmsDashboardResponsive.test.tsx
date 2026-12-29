@@ -220,11 +220,11 @@ describe('CMS Admin Tables & Forms Responsiveness Tests', () => {
     const cutiNameInput = screen.getByPlaceholderText('Ketik atau pilih nama pegawai...');
     expect(cutiNameInput).toHaveClass('min-h-[44px]');
 
-    // Check autocomplete item min-height/vertical padding class
+    // Check autocomplete item min-height/vertical padding class and option role
     await act(async () => {
       fireEvent.focus(cutiNameInput);
     });
-    const firstAutocompleteItem = screen.getByRole('button', { name: 'Danang Mukhtar Hafid' });
+    const firstAutocompleteItem = screen.getByRole('option', { name: 'Danang Mukhtar Hafid' });
     expect(firstAutocompleteItem).toHaveClass('min-h-[44px]');
 
     // Check archive button has min-h/min-w/flex classes
@@ -235,5 +235,40 @@ describe('CMS Admin Tables & Forms Responsiveness Tests', () => {
     expect(deleteButton).toBeDefined();
     expect(deleteButton).toHaveClass('min-h-[44px]');
     expect(deleteButton).toHaveClass('min-w-[44px]');
+  });
+
+  it('supports keyboard navigation on employee combobox and Escape close on ConfirmModal', async () => {
+    setWindowWidth(1200);
+
+    await act(async () => {
+      render(<CmsDashboard />);
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Kelola Cuti/i }));
+    });
+
+    const input = screen.getByLabelText('Nama Pegawai');
+    await act(async () => {
+      fireEvent.focus(input);
+    });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+    });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' });
+    });
+    expect((input as HTMLInputElement).value).toBe('Danang Mukhtar Hafid');
+
+    const archiveBtn = screen.getByRole('button', { name: /Arsipkan cuti Yudhi Ardinal/i });
+    await act(async () => {
+      fireEvent.click(archiveBtn);
+    });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

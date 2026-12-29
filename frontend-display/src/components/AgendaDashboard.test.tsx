@@ -19,6 +19,8 @@ jest.mock('lucide-react', () => ({
   AlertCircle: () => <div data-testid="icon-alert" />,
   RefreshCw: () => <div data-testid="icon-refresh" />,
   Users: () => <div data-testid="icon-users" />,
+  Pause: () => <div data-testid="icon-pause" />,
+  Play: () => <div data-testid="icon-play" />,
 }));
 
 // Mock API module

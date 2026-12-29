@@ -38,7 +38,7 @@ module.exports = {
         "on-secondary-fixed-variant": "#354a53",
         "on-tertiary": "#ffffff",
         "surface-container-highest": "#dfe3e7",
-        "outline": "#6d797e",
+        "outline": "#525e63",
         "error": "#ba1a1a",
         "error-container": "#ffdad6",
         "primary-fixed-dim": "#86d1ec",

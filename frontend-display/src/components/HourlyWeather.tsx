@@ -32,6 +32,7 @@ interface HourlyWeatherProps {
 export const HourlyWeather: React.FC<HourlyWeatherProps> = ({ compact = false }) => {
   const [forecast, setForecast] = useState<Forecast[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     const fetchWeather = async () => {
@@ -40,6 +41,7 @@ export const HourlyWeather: React.FC<HourlyWeatherProps> = ({ compact = false })
         const lon = 106.7972;
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,weather_code&timezone=Asia%2FJakarta&forecast_days=2`;
         const res = await fetch(url);
+        if (!res.ok) throw new Error("Weather request failed");
         const data = await res.json();
         
         const hourly: WeatherData = data.hourly;
@@ -61,8 +63,10 @@ export const HourlyWeather: React.FC<HourlyWeatherProps> = ({ compact = false })
         }
         
         setForecast(futureForecasts);
+        setError(false);
       } catch (e) {
         console.error("Failed to fetch weather", e);
+        setError(true);
       } finally {
         setLoading(false);
       }
@@ -73,7 +77,31 @@ export const HourlyWeather: React.FC<HourlyWeatherProps> = ({ compact = false })
     return () => clearInterval(interval);
   }, []);
 
-  if (loading || forecast.length === 0) return null;
+  if (loading) {
+    return (
+      <section
+        role="status"
+        className={`${compact ? "w-full py-4" : "hidden md:flex col-span-5 row-span-1 h-full"} bg-white/80 rounded-2xl px-6 items-center justify-center border border-white/60`}
+      >
+        <span className="font-body text-sm font-medium text-slate-700">
+          Memuat prakiraan cuaca Cilandak...
+        </span>
+      </section>
+    );
+  }
+
+  if (error || forecast.length === 0) {
+    return (
+      <section
+        role="status"
+        className={`${compact ? "w-full py-4" : "hidden md:flex col-span-5 row-span-1 h-full"} bg-white/80 rounded-2xl px-6 items-center justify-center border border-white/60`}
+      >
+        <span className="font-body text-sm font-medium text-slate-700">
+          Prakiraan cuaca Cilandak belum tersedia.
+        </span>
+      </section>
+    );
+  }
 
   const current = forecast[0];
   const nextHours = forecast.slice(1);

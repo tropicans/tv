@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { ConfirmModal } from "./ConfirmModal";
 import { 
   fetchAgendaEvents, 
   createAgendaEvent, 
@@ -136,10 +137,13 @@ export const CmsDashboard: React.FC = () => {
   const [cutiFilter, setCutiFilter] = useState<"active" | "archived">("active");
   const [cutiToArchive, setCutiToArchive] = useState<LeaveItem | null>(null);
   const [cutiToRestore, setCutiToRestore] = useState<LeaveItem | null>(null);
+  const [agendaToDelete, setAgendaToDelete] = useState<AgendaItem | null>(null);
   
   // Data States
   const [agendaEvents, setAgendaEvents] = useState<AgendaItem[]>([]);
   const [cutiList, setCutiList] = useState<LeaveItem[]>([]);
+  const [agendaError, setAgendaError] = useState<string | null>(null);
+  const [cutiError, setCutiError] = useState<string | null>(null);
   
   // Form States (Agenda)
   const [agendaTitle, setAgendaTitle] = useState("");
@@ -152,16 +156,41 @@ export const CmsDashboard: React.FC = () => {
   const [cutiRange, setCutiRange] = useState("");
   const [cutiMonth, setCutiMonth] = useState("Juli 2026");
   const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
+  const [highlightedEmployeeIdx, setHighlightedEmployeeIdx] = useState(-1);
 
-  // Feedback States
+  // Feedback & Mutation States
   const [notif, setNotif] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [loadingData, setLoadingData] = useState(false);
+  const [submittingAgenda, setSubmittingAgenda] = useState(false);
+  const [submittingCuti, setSubmittingCuti] = useState(false);
+  const [modalLoading, setModalLoading] = useState(false);
+
+  // Refs
+  const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const closeDrawerRef = useRef<HTMLButtonElement>(null);
 
   // Clock Hook
   const { time, dateStr } = useClock();
 
   // Sidebar State
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const filteredEmployees = EMPLOYEE_LIST.filter((name) =>
+    name.toLowerCase().includes(cutiName.toLowerCase())
+  );
+
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+    closeDrawerRef.current?.focus();
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsSidebarOpen(false);
+        hamburgerRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [isSidebarOpen]);
 
   const showNotif = (text: string, type: "success" | "error" = "success") => {
     setNotif({ text, type });
@@ -260,10 +289,12 @@ export const CmsDashboard: React.FC = () => {
 
   const loadAgendaData = useCallback(async () => {
     setLoadingData(true);
+    setAgendaError(null);
     try {
       const res = await fetchAgendaEvents();
       setAgendaEvents(res);
     } catch (e: any) {
+      setAgendaError(e.message || "Gagal memuat daftar agenda.");
       showNotif("Gagal memuat daftar agenda: " + e.message, "error");
     } finally {
       setLoadingData(false);
@@ -272,10 +303,12 @@ export const CmsDashboard: React.FC = () => {
 
   const loadCutiData = useCallback(async (filter?: "active" | "archived" | "all") => {
     setLoadingData(true);
+    setCutiError(null);
     try {
       const res = await fetchEmployeeLeaves(filter || cutiFilter);
       setCutiList(res);
     } catch (e: any) {
+      setCutiError(e.message || "Gagal memuat daftar cuti.");
       showNotif("Gagal memuat daftar cuti: " + e.message, "error");
     } finally {
       setLoadingData(false);
@@ -302,6 +335,7 @@ export const CmsDashboard: React.FC = () => {
       return;
     }
 
+    setSubmittingAgenda(true);
     try {
       const computedDateText = formatIndonesianDateText(agendaDateValue);
       await createAgendaEvent({
@@ -319,17 +353,23 @@ export const CmsDashboard: React.FC = () => {
       loadAgendaData();
     } catch (e: any) {
       showNotif("Gagal menambahkan agenda: " + e.message, "error");
+    } finally {
+      setSubmittingAgenda(false);
     }
   };
 
-  const handleDeleteAgendaItem = async (id: string) => {
-    if (!window.confirm("Apakah Anda yakin ingin menghapus agenda ini?")) return;
+  const confirmDeleteAgenda = async () => {
+    if (!agendaToDelete) return;
+    setModalLoading(true);
     try {
-      await deleteAgendaEvent(id);
+      await deleteAgendaEvent(agendaToDelete.id);
+      setAgendaToDelete(null);
       showNotif("Agenda berhasil dihapus!");
       loadAgendaData();
     } catch (e: any) {
       showNotif("Gagal menghapus agenda: " + e.message, "error");
+    } finally {
+      setModalLoading(false);
     }
   };
 
@@ -340,6 +380,7 @@ export const CmsDashboard: React.FC = () => {
       return;
     }
 
+    setSubmittingCuti(true);
     try {
       await createEmployeeLeave({
         employeeName: cutiName,
@@ -353,16 +394,18 @@ export const CmsDashboard: React.FC = () => {
       loadCutiData("active");
     } catch (e: any) {
       showNotif("Gagal menambahkan cuti: " + e.message, "error");
+    } finally {
+      setSubmittingCuti(false);
     }
   };
 
   if (checkingAuth) {
     return (
-      <div className="h-screen w-screen bg-background flex items-center justify-center font-body">
+      <div className="h-screen w-screen bg-background flex items-center justify-center font-body p-4">
         <div className="fixed inset-0 bg-gradient-to-br from-surface-bright via-secondary-fixed to-primary-fixed/20 z-[-1]"></div>
-        <div className="text-center bg-white/75 backdrop-blur-md p-10 rounded-3xl border border-white/50 shadow-xl">
+        <div role="status" className="text-center bg-white/95 p-10 rounded-2xl border border-slate-200 shadow-lg">
           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-on-surface-variant font-label text-xs font-black tracking-widest uppercase">Memeriksa Sesi Admin...</p>
+          <h1 className="text-on-surface-variant font-label text-xs font-black tracking-widest uppercase">Memeriksa Sesi Admin...</h1>
         </div>
       </div>
     );
@@ -375,9 +418,20 @@ export const CmsDashboard: React.FC = () => {
         <div className="absolute w-[500px] h-[500px] rounded-full bg-[#00677f]/20 blur-[100px] -bottom-52 -right-52 animate-float"></div>
 
         {notif && (
-          <div className="fixed top-8 left-1/2 -translate-x-1/2 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-xl border text-sm font-semibold bg-red-50 text-red-800 border-red-200 z-50">
-            <AlertCircle size={16} />
+          <div
+            role="alert"
+            className="fixed top-8 left-1/2 -translate-x-1/2 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-xl border text-sm font-semibold bg-red-50 text-red-900 border-red-200 z-50"
+          >
+            <AlertCircle aria-hidden="true" size={16} />
             <span>{notif.text}</span>
+            <button
+              type="button"
+              onClick={() => setNotif(null)}
+              aria-label="Tutup notifikasi"
+              className="ml-2 p-1 rounded-lg hover:bg-red-100 text-red-900"
+            >
+              <X aria-hidden="true" size={14} />
+            </button>
           </div>
         )}
 
@@ -387,9 +441,9 @@ export const CmsDashboard: React.FC = () => {
             alt="Logo Setneg"
             className="h-16 w-auto mb-6 drop-shadow-md"
           />
-          <h2 className="font-headline font-black text-xl text-white tracking-wider uppercase text-center">
+          <h1 className="font-headline font-black text-xl text-white tracking-wider uppercase text-center">
             Agenda CMS Admin
-          </h2>
+          </h1>
           <p className="font-label text-[10px] font-black text-cyan-400 tracking-[0.2em] uppercase mt-1 mb-8 text-center">
             Security Gateway
           </p>
@@ -430,20 +484,26 @@ export const CmsDashboard: React.FC = () => {
 
       {/* Backdrop for mobile */}
       {isSidebarOpen && (
-        <div 
-          onClick={() => setIsSidebarOpen(false)}
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300"
+        <button
+          type="button"
+          aria-label="Tutup menu sidebar"
+          onClick={() => {
+            setIsSidebarOpen(false);
+            hamburgerRef.current?.focus();
+          }}
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300 border-0 p-0"
         />
       )}
 
       {/* Sidebar Navigation */}
       <aside
-        className={`w-[min(20rem,85vw)] bg-white/90 backdrop-blur-xl border-r border-slate-200/50 flex flex-col p-6 shrink-0 h-full fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:bg-white/50 ${
+        id="cms-sidebar"
+        className={`w-[min(20rem,85vw)] bg-white/95 backdrop-blur-xl border-r border-slate-200/70 flex flex-col p-6 shrink-0 h-full fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:bg-white/80 ${
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Branding header */}
-        <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-200/60">
+        <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-200/70">
           <div className="flex items-center gap-3">
             <img
               src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Logo_Setneg_RI.svg/960px-Logo_Setneg_RI.svg.png"
@@ -451,101 +511,113 @@ export const CmsDashboard: React.FC = () => {
               className="h-10 w-auto"
             />
             <div>
-              <h1 className="font-headline font-black text-sm text-cyan-900 tracking-wider uppercase">
+              <p className="font-headline font-black text-sm text-cyan-900 tracking-wider uppercase">
                 Agenda CMS
-              </h1>
-              <p className="font-label text-[8px] font-black text-cyan-700 tracking-[0.2em] uppercase mt-0.5">
+              </p>
+              <p className="font-label text-[10px] font-bold text-cyan-800 tracking-wider uppercase mt-0.5">
                 Ether Director Dashboard
               </p>
             </div>
           </div>
           <button
-            onClick={() => setIsSidebarOpen(false)}
-            className="lg:hidden p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-200/40 rounded-xl transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
+            ref={closeDrawerRef}
+            type="button"
+            onClick={() => {
+              setIsSidebarOpen(false);
+              hamburgerRef.current?.focus();
+            }}
+            className="lg:hidden p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-200/60 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
             aria-label="Tutup menu sidebar"
           >
-            <X size={18} />
+            <X aria-hidden="true" size={18} />
           </button>
         </div>
 
         {/* Current Active User Profile */}
-        <div className="bg-white/60 border border-slate-200/40 p-4 rounded-[1.2rem] mb-6 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-cyan-100 flex items-center justify-center text-cyan-800 shrink-0">
-            <UserCheck size={18} />
+        <div className="bg-white/80 border border-slate-200 p-4 rounded-2xl mb-6 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-cyan-100 flex items-center justify-center text-cyan-900 shrink-0">
+            <UserCheck aria-hidden="true" size={18} />
           </div>
           <div className="overflow-hidden">
-            <span className="font-label text-[8px] font-black text-slate-400 uppercase tracking-widest block">
+            <span className="font-label text-[10px] font-bold text-slate-600 uppercase tracking-wider block">
               Logged in as
             </span>
-            <span className="font-headline font-bold text-xs text-slate-700 block truncate">
+            <span className="font-headline font-bold text-xs text-slate-800 block truncate">
               {adminEmail}
             </span>
           </div>
         </div>
 
         {/* Navigation items */}
-        <nav className="flex-grow space-y-2">
+        <nav aria-label="Menu CMS" className="flex-grow space-y-2">
           <button
+            type="button"
             onClick={() => {
               setActiveTab("dashboard");
               setIsSidebarOpen(false);
             }}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-headline font-bold text-sm transition-all duration-300 min-h-[44px] ${
+            aria-current={activeTab === "dashboard" ? "page" : undefined}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-headline font-bold text-sm transition-colors min-h-[44px] ${
               activeTab === "dashboard"
-                ? "bg-primary text-white shadow-md shadow-primary/20"
-                : "text-slate-600 hover:bg-slate-200/40 hover:text-slate-800"
+                ? "bg-primary text-white shadow-sm"
+                : "text-slate-700 hover:bg-slate-200/60 hover:text-slate-900"
             }`}
           >
-            <LayoutDashboard size={18} />
+            <LayoutDashboard aria-hidden="true" size={18} />
             <span>Dashboard Ringkasan</span>
           </button>
           
           <button
+            type="button"
             onClick={() => {
               setActiveTab("agenda");
               setIsSidebarOpen(false);
             }}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-headline font-bold text-sm transition-all duration-300 min-h-[44px] ${
+            aria-current={activeTab === "agenda" ? "page" : undefined}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-headline font-bold text-sm transition-colors min-h-[44px] ${
               activeTab === "agenda"
-                ? "bg-primary text-white shadow-md shadow-primary/20"
-                : "text-slate-600 hover:bg-slate-200/40 hover:text-slate-800"
+                ? "bg-primary text-white shadow-sm"
+                : "text-slate-700 hover:bg-slate-200/60 hover:text-slate-900"
             }`}
           >
-            <Calendar size={18} />
+            <Calendar aria-hidden="true" size={18} />
             <span>Kelola Agenda</span>
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setActiveTab("cuti");
               setIsSidebarOpen(false);
             }}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-headline font-bold text-sm transition-all duration-300 min-h-[44px] ${
+            aria-current={activeTab === "cuti" ? "page" : undefined}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-headline font-bold text-sm transition-colors min-h-[44px] ${
               activeTab === "cuti"
-                ? "bg-primary text-white shadow-md shadow-primary/20"
-                : "text-slate-600 hover:bg-slate-200/40 hover:text-slate-800"
+                ? "bg-primary text-white shadow-sm"
+                : "text-slate-700 hover:bg-slate-200/60 hover:text-slate-900"
             }`}
           >
-            <Users size={18} />
+            <Users aria-hidden="true" size={18} />
             <span>Kelola Cuti</span>
           </button>
         </nav>
 
         {/* Action buttons */}
-        <div className="pt-6 border-t border-slate-200/60 shrink-0 space-y-3">
+        <div className="pt-6 border-t border-slate-200/70 shrink-0 space-y-3">
           <a
             href="/agenda"
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white/80 border border-slate-200 rounded-2xl font-headline font-bold text-xs text-slate-700 hover:bg-white hover:text-primary hover:border-primary/40 hover:shadow-lg transition-all duration-300 min-h-[44px]"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-200 rounded-2xl font-headline font-bold text-xs text-slate-800 hover:text-primary hover:border-primary/50 transition-colors min-h-[44px]"
           >
-            <ArrowLeft size={14} />
+            <ArrowLeft aria-hidden="true" size={14} />
             <span>Buka TV Agenda</span>
           </a>
 
           <button
+            type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-50/50 hover:bg-red-50 text-red-600 border border-red-100 rounded-2xl font-headline font-bold text-xs hover:shadow-md transition-all duration-300 min-h-[44px]"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-2xl font-headline font-bold text-xs transition-colors min-h-[44px]"
           >
-            <LogOut size={14} />
+            <LogOut aria-hidden="true" size={14} />
             <span>Log Out</span>
           </button>
         </div>
@@ -555,20 +627,24 @@ export const CmsDashboard: React.FC = () => {
       <main className="flex-grow h-full flex flex-col p-4 md:p-10 overflow-y-auto">
         
         {/* Top bar with clock and date */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-6 border-b border-slate-200/50 shrink-0 gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-6 border-b border-slate-200/70 shrink-0 gap-4">
           <div className="flex items-center gap-3">
             <button
+              ref={hamburgerRef}
+              type="button"
+              aria-expanded={isSidebarOpen}
+              aria-controls="cms-sidebar"
               onClick={() => setIsSidebarOpen(true)}
-              className="lg:hidden p-2 text-slate-700 hover:text-slate-900 bg-white/60 border border-slate-200 rounded-xl shadow-sm hover:shadow transition-all duration-300 min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="lg:hidden p-2 text-slate-700 hover:text-slate-900 bg-white border border-slate-200 rounded-xl shadow-sm transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
               aria-label="Buka menu sidebar"
             >
-              <Menu size={20} />
+              <Menu aria-hidden="true" size={20} />
             </button>
             <div>
-              <h2 className="font-headline font-black text-2xl text-slate-800 tracking-tight capitalize">
+              <h1 className="font-headline font-black text-2xl text-slate-900 tracking-tight">
                 {activeTab === "dashboard" ? "Dashboard Ringkasan" : activeTab === "agenda" ? "Kelola Jadwal Kegiatan" : "Kelola Cuti Pegawai"}
-              </h2>
-              <p className="text-xs text-slate-500 font-medium mt-1">
+              </h1>
+              <p className="text-xs text-slate-700 font-medium mt-1">
                 {activeTab === "dashboard" 
                   ? "Selamat datang di CMS Direktorat PPKASN. Kelola jadwal TV Agenda secara langsung."
                   : activeTab === "agenda"
@@ -581,20 +657,32 @@ export const CmsDashboard: React.FC = () => {
           {/* Clock & Date Header Widget */}
           <div className="flex flex-wrap items-center justify-between md:justify-end gap-4 w-full md:w-auto">
             {notif && (
-              <div className={`flex items-center gap-2 px-5 py-3 rounded-2xl shadow-lg border text-sm font-semibold animate-float ${
-                notif.type === "success" 
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-200" 
-                  : "bg-red-50 text-red-800 border-red-200"
-              }`}>
-                {notif.type === "success" ? <Check size={16} /> : <AlertCircle size={16} />}
+              <div
+                role={notif.type === "error" ? "alert" : "status"}
+                aria-live="polite"
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-sm border text-sm font-semibold ${
+                  notif.type === "success" 
+                    ? "bg-emerald-50 text-emerald-900 border-emerald-200" 
+                    : "bg-red-50 text-red-900 border-red-200"
+                }`}
+              >
+                {notif.type === "success" ? <Check aria-hidden="true" size={16} /> : <AlertCircle aria-hidden="true" size={16} />}
                 <span>{notif.text}</span>
+                <button
+                  type="button"
+                  onClick={() => setNotif(null)}
+                  aria-label="Tutup notifikasi"
+                  className="ml-1 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-lg hover:bg-black/10"
+                >
+                  <X aria-hidden="true" size={14} />
+                </button>
               </div>
             )}
 
-            <div className="bg-white/60 border border-slate-200/40 px-5 py-3 rounded-2xl flex items-center gap-4 shadow-sm min-h-[44px]">
-              <span className="font-headline font-black text-xl text-slate-800 tracking-tight">{time}</span>
+            <div className="bg-white/80 border border-slate-200 px-5 py-3 rounded-2xl flex items-center gap-4 min-h-[44px]">
+              <span className="font-headline font-black text-xl text-slate-900 tracking-tight tabular-nums">{time}</span>
               <div className="h-6 w-px bg-slate-300"></div>
-              <span className="font-label text-[10px] font-black text-cyan-800 uppercase tracking-widest">{dateStr}</span>
+              <span className="font-label text-[11px] font-bold text-cyan-800 uppercase tracking-wider">{dateStr}</span>
             </div>
           </div>
         </div>
@@ -611,7 +699,7 @@ export const CmsDashboard: React.FC = () => {
                     <Calendar size={28} />
                   </div>
                   <div>
-                    <span className="font-label text-xs font-black text-slate-400 uppercase tracking-widest block">
+                    <span className="font-label text-xs font-black text-slate-600 uppercase tracking-widest block">
                       Total Agenda Terdaftar
                     </span>
                     <span className="font-headline font-black text-3xl text-slate-900 mt-1 block">
@@ -626,7 +714,7 @@ export const CmsDashboard: React.FC = () => {
                     <Users size={28} />
                   </div>
                   <div>
-                    <span className="font-label text-xs font-black text-slate-400 uppercase tracking-widest block">
+                    <span className="font-label text-xs font-black text-slate-600 uppercase tracking-widest block">
                       Total Pegawai Cuti
                     </span>
                     <span className="font-headline font-black text-3xl text-slate-900 mt-1 block">
@@ -690,80 +778,96 @@ export const CmsDashboard: React.FC = () => {
 
                 <form onSubmit={handleAddAgenda} className="space-y-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-label text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                    <label htmlFor="agenda-title" className="font-label text-[11px] font-black text-slate-700 uppercase tracking-wider">
                       Judul Kegiatan
                     </label>
                     <input
+                      id="agenda-title"
                       type="text"
                       value={agendaTitle}
                       onChange={(e) => setAgendaTitle(e.target.value)}
-                      placeholder="Contoh: Rakor Pengembangan Kompetensi"
-                      className="px-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl font-body text-sm text-slate-800 focus:outline-none focus:border-primary/50 focus:bg-white min-h-[44px]"
+                      placeholder="Contoh: Rakor PPKASN"
+                      className="px-4 py-2.5 bg-white border border-slate-300 rounded-xl font-body text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary min-h-[44px]"
                       required
                     />
                   </div>
 
-
-
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-label text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                    <label htmlFor="agenda-date" className="font-label text-[11px] font-black text-slate-700 uppercase tracking-wider">
                       Tanggal Kalender (Penentu Urutan)
                     </label>
                     <input
+                      id="agenda-date"
                       type="date"
                       value={agendaDateValue}
                       onChange={(e) => setAgendaDateValue(e.target.value)}
-                      className="px-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl font-body text-sm text-slate-800 focus:outline-none focus:border-primary/50 focus:bg-white min-h-[44px]"
+                      className="px-4 py-2.5 bg-white border border-slate-300 rounded-xl font-body text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary min-h-[44px]"
                       required
                     />
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-label text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                      Waktu Kegiatan (Time Text)
+                    <label htmlFor="agenda-time" className="font-label text-[11px] font-black text-slate-700 uppercase tracking-wider">
+                      Waktu Kegiatan
                     </label>
                     <input
+                      id="agenda-time"
                       type="text"
                       value={agendaTime}
                       onChange={(e) => setAgendaTime(e.target.value)}
                       placeholder="Contoh: Pkl. 09.00 s.d. 10.30"
-                      className="px-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl font-body text-sm text-slate-800 focus:outline-none focus:border-primary/50 focus:bg-white min-h-[44px]"
+                      className="px-4 py-2.5 bg-white border border-slate-300 rounded-xl font-body text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary min-h-[44px]"
                     />
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-label text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                    <label htmlFor="agenda-location" className="font-label text-[11px] font-black text-slate-700 uppercase tracking-wider">
                       Lokasi Rapat
                     </label>
                     <input
+                      id="agenda-location"
                       type="text"
                       value={agendaLocation}
                       onChange={(e) => setAgendaLocation(e.target.value)}
                       placeholder="Contoh: R. Rapat Lt. 1, PPKASN"
-                      className="px-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl font-body text-sm text-slate-800 focus:outline-none focus:border-primary/50 focus:bg-white min-h-[44px]"
+                      className="px-4 py-2.5 bg-white border border-slate-300 rounded-xl font-body text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary min-h-[44px]"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full py-3 bg-primary text-white rounded-xl font-headline font-bold text-sm hover:bg-primary/95 hover:shadow-md transition-all duration-300 min-h-[44px] flex items-center justify-center"
+                    disabled={submittingAgenda}
+                    className="w-full py-3 bg-primary text-white rounded-xl font-headline font-bold text-sm hover:bg-primary/90 transition-colors min-h-[44px] flex items-center justify-center disabled:opacity-60"
                   >
-                    Tambah Agenda
+                    {submittingAgenda ? "Menyimpan..." : "Tambah Agenda"}
                   </button>
                 </form>
               </div>
 
               {/* Tabel Agenda List */}
-              <div className="col-span-12 lg:col-span-8 bg-white/50 backdrop-blur-xl border border-white/60 p-6 rounded-[1.8rem] shadow-sm flex flex-col gap-4 overflow-hidden h-[600px]">
-                <h3 className="font-headline font-black text-lg text-slate-800">Daftar Agenda Terdaftar</h3>
+              <div className="col-span-12 lg:col-span-8 bg-white/80 border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col gap-4 overflow-hidden h-[600px]">
+                <h2 className="font-headline font-black text-lg text-slate-900">Daftar Agenda Terdaftar</h2>
                 
                 <div className="flex-grow overflow-y-auto pr-1">
                   {loadingData ? (
-                    <div className="h-full flex items-center justify-center py-20">
+                    <div role="status" className="h-full flex flex-col items-center justify-center gap-3 py-20">
                       <div className="w-8 h-8 border-[3px] border-primary border-t-transparent rounded-full animate-spin"></div>
+                      <span className="text-sm font-medium text-slate-700">Memuat daftar agenda...</span>
+                    </div>
+                  ) : agendaError ? (
+                    <div role="alert" className="h-full flex flex-col items-center justify-center gap-3 py-20 text-center">
+                      <AlertCircle aria-hidden="true" size={28} className="text-red-700" />
+                      <p className="font-semibold text-sm text-red-900">{agendaError}</p>
+                      <button
+                        type="button"
+                        onClick={loadAgendaData}
+                        className="px-4 py-2 min-h-[44px] bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-bold"
+                      >
+                        Coba Lagi
+                      </button>
                     </div>
                   ) : agendaEvents.length === 0 ? (
-                    <div className="text-center opacity-40 py-20">
+                    <div className="text-center text-slate-700 py-20 font-medium text-sm">
                       <span>Belum ada agenda terdaftar. Silakan tambah kegiatan manual.</span>
                     </div>
                   ) : (
@@ -772,7 +876,7 @@ export const CmsDashboard: React.FC = () => {
                       <div className="overflow-x-auto hidden md:block">
                         <table className="w-full text-left border-collapse text-sm hidden md:table">
                           <thead>
-                            <tr className="border-b border-slate-200 text-slate-500 font-label font-bold text-xs uppercase tracking-wider">
+                            <tr className="border-b border-slate-200 text-slate-700 font-label font-bold text-xs uppercase tracking-wider">
                               <th className="pb-3">Hari & Tanggal</th>
                               <th className="pb-3">Kegiatan</th>
                               <th className="pb-3">Waktu</th>
@@ -782,17 +886,20 @@ export const CmsDashboard: React.FC = () => {
                           </thead>
                           <tbody>
                             {agendaEvents.map((event) => (
-                              <tr key={event.id} className="border-b border-slate-200/50 hover:bg-white/20 transition-colors">
+                              <tr key={event.id} className="border-b border-slate-200/70 hover:bg-slate-50 transition-colors">
                                 <td className="py-4 font-semibold text-slate-800">{event.dateText}</td>
                                 <td className="py-4 font-bold text-slate-900 max-w-[200px] truncate">{event.title}</td>
                                 <td className="py-4 text-cyan-800 font-label font-bold text-xs">{event.timeText || "-"}</td>
-                                <td className="py-4 text-slate-500 text-xs">{event.location || "-"}</td>
+                                <td className="py-4 text-slate-700 text-xs">{event.location || "-"}</td>
                                 <td className="py-4 text-right">
                                   <button
-                                    onClick={() => handleDeleteAgendaItem(event.id)}
-                                    className="text-red-500 hover:bg-red-50 hover:text-red-700 rounded-xl transition-all duration-300 min-h-[44px] min-w-[44px] flex items-center justify-center inline-flex"
+                                    type="button"
+                                    onClick={() => setAgendaToDelete(event)}
+                                    aria-label={`Hapus agenda ${event.title}`}
+                                    title="Hapus agenda"
+                                    className="text-red-700 hover:bg-red-50 hover:text-red-900 rounded-xl transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
                                   >
-                                    <Trash2 size={16} />
+                                    <Trash2 aria-hidden="true" size={16} />
                                   </button>
                                 </td>
                               </tr>
@@ -804,25 +911,26 @@ export const CmsDashboard: React.FC = () => {
                       {/* Mobile View: Card List */}
                       <div data-testid="agenda-mobile-list" className="block md:hidden space-y-4">
                         {agendaEvents.map((event) => (
-                          <div key={event.id} className="bg-white/60 border border-slate-200/50 p-4 rounded-2xl flex items-center justify-between gap-4">
-                            <div className="space-y-1">
-                              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">{event.dateText}</span>
-                              <h4 className="font-bold text-slate-900 text-sm leading-snug">{event.title}</h4>
+                          <div key={event.id} className="bg-white border border-slate-200 p-4 rounded-2xl flex items-center justify-between gap-4">
+                            <div className="space-y-1 min-w-0">
+                              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">{event.dateText}</span>
+                              <h3 className="font-bold text-slate-900 text-sm leading-snug">{event.title}</h3>
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs mt-1">
                                 {event.timeText && (
                                   <span className="text-cyan-800 font-bold font-label">{event.timeText}</span>
                                 )}
                                 {event.location && (
-                                  <span className="text-slate-500">{event.location}</span>
+                                  <span className="text-slate-700">{event.location}</span>
                                 )}
                               </div>
                             </div>
                             <button
-                              onClick={() => handleDeleteAgendaItem(event.id)}
-                              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-red-500 hover:bg-red-50 hover:text-red-700 rounded-xl transition-all duration-300"
+                              type="button"
+                              onClick={() => setAgendaToDelete(event)}
+                              className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center text-red-700 hover:bg-red-50 hover:text-red-900 rounded-xl transition-colors"
                               aria-label="Hapus agenda"
                             >
-                              <Trash2 size={16} />
+                              <Trash2 aria-hidden="true" size={16} />
                             </button>
                           </div>
                         ))}
@@ -845,47 +953,109 @@ export const CmsDashboard: React.FC = () => {
 
                 <form onSubmit={handleAddCuti} className="space-y-4">
                   <div className="flex flex-col gap-1.5 relative">
-                    <label className="font-label text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                    <label htmlFor="cuti-name" className="font-label text-[11px] font-black text-slate-700 uppercase tracking-wider">
                       Nama Pegawai
                     </label>
                     <input
+                      id="cuti-name"
                       type="text"
+                      role="combobox"
+                      aria-expanded={showEmployeeDropdown}
+                      aria-controls="employee-listbox"
+                      aria-autocomplete="list"
+                      aria-activedescendant={
+                        showEmployeeDropdown && highlightedEmployeeIdx >= 0 && filteredEmployees[highlightedEmployeeIdx]
+                          ? `employee-option-${highlightedEmployeeIdx}`
+                          : undefined
+                      }
                       value={cutiName}
                       onChange={(e) => {
                         setCutiName(e.target.value);
                         setShowEmployeeDropdown(true);
+                        setHighlightedEmployeeIdx(-1);
                       }}
                       onFocus={() => setShowEmployeeDropdown(true)}
                       onBlur={() => {
-                        setTimeout(() => setShowEmployeeDropdown(false), 200);
+                        setTimeout(() => {
+                          setShowEmployeeDropdown(false);
+                          setHighlightedEmployeeIdx(-1);
+                        }, 150);
+                      }}
+                      onKeyDown={(e) => {
+                        if (!showEmployeeDropdown && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                          setShowEmployeeDropdown(true);
+                          return;
+                        }
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          setHighlightedEmployeeIdx((prev) =>
+                            filteredEmployees.length === 0 ? -1 : (prev + 1) % filteredEmployees.length
+                          );
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          setHighlightedEmployeeIdx((prev) =>
+                            filteredEmployees.length === 0
+                              ? -1
+                              : (prev - 1 + filteredEmployees.length) % filteredEmployees.length
+                          );
+                        } else if (e.key === "Enter" && showEmployeeDropdown && highlightedEmployeeIdx >= 0) {
+                          const picked = filteredEmployees[highlightedEmployeeIdx];
+                          if (picked) {
+                            e.preventDefault();
+                            setCutiName(picked);
+                            setShowEmployeeDropdown(false);
+                            setHighlightedEmployeeIdx(-1);
+                          }
+                        } else if (e.key === "Escape") {
+                          setShowEmployeeDropdown(false);
+                          setHighlightedEmployeeIdx(-1);
+                        }
                       }}
                       placeholder="Ketik atau pilih nama pegawai..."
-                      className="px-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl font-body text-sm text-slate-800 focus:outline-none focus:border-primary/50 focus:bg-white w-full min-h-[44px]"
+                      className="px-4 py-2.5 bg-white border border-slate-300 rounded-xl font-body text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary w-full min-h-[44px]"
                       required
                     />
                     
                     {/* Search Dropdown Overlay */}
                     {showEmployeeDropdown && (
-                      <div className="absolute top-[100%] left-0 w-full bg-white border border-slate-200 rounded-2xl shadow-xl mt-1.5 max-h-60 overflow-y-auto z-[999] scrollbar-thin">
-                        {EMPLOYEE_LIST.filter(name =>
-                          name.toLowerCase().includes(cutiName.toLowerCase())
-                        ).map((name, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => {
-                              setCutiName(name);
-                              setShowEmployeeDropdown(false);
-                            }}
-                            className="w-full text-left px-4 py-3 text-xs text-slate-700 font-bold hover:bg-slate-50 hover:text-primary transition-colors focus:bg-slate-50 focus:text-primary focus:outline-none border-b border-slate-100 last:border-b-0 min-h-[44px] flex items-center"
-                          >
-                            {name}
-                          </button>
-                        ))}
-                        {EMPLOYEE_LIST.filter(name =>
-                          name.toLowerCase().includes(cutiName.toLowerCase())
-                        ).length === 0 && (
-                          <div className="px-4 py-3 text-xs text-slate-400 font-bold text-center">
+                      <div
+                        id="employee-listbox"
+                        role="listbox"
+                        aria-label="Daftar nama pegawai"
+                        className="absolute top-[100%] left-0 w-full bg-white border border-slate-200 rounded-2xl shadow-xl mt-1.5 max-h-60 overflow-y-auto z-[999] scrollbar-thin"
+                      >
+                        {filteredEmployees.map((name, idx) => {
+                          const isSelected = idx === highlightedEmployeeIdx;
+                          return (
+                            <button
+                              key={name}
+                              id={`employee-option-${idx}`}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setCutiName(name);
+                                setShowEmployeeDropdown(false);
+                                setHighlightedEmployeeIdx(-1);
+                              }}
+                              onClick={() => {
+                                setCutiName(name);
+                                setShowEmployeeDropdown(false);
+                                setHighlightedEmployeeIdx(-1);
+                              }}
+                              className={`w-full text-left px-4 py-3 text-xs font-bold transition-colors border-b border-slate-100 last:border-b-0 min-h-[44px] flex items-center ${
+                                isSelected
+                                  ? "bg-primary/10 text-primary"
+                                  : "text-slate-800 hover:bg-slate-50 hover:text-primary"
+                              }`}
+                            >
+                              {name}
+                            </button>
+                          );
+                        })}
+                        {filteredEmployees.length === 0 && (
+                          <div className="px-4 py-3 text-xs text-slate-600 font-semibold text-center">
                             Tidak menemukan kecocokan nama, Anda tetap dapat mengetik bebas.
                           </div>
                         )}
@@ -894,62 +1064,69 @@ export const CmsDashboard: React.FC = () => {
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-label text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                    <label htmlFor="cuti-range" className="font-label text-[11px] font-black text-slate-700 uppercase tracking-wider">
                       Rentang Tanggal Cuti
                     </label>
                     <input
+                      id="cuti-range"
                       type="text"
                       value={cutiRange}
                       onChange={(e) => setCutiRange(e.target.value)}
                       placeholder="Contoh: 29 Juni s.d. 9 Juli 2026"
-                      className="px-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl font-body text-sm text-slate-800 focus:outline-none focus:border-primary/50 focus:bg-white min-h-[44px]"
+                      className="px-4 py-2.5 bg-white border border-slate-300 rounded-xl font-body text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary min-h-[44px]"
                       required
                     />
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-label text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                    <label htmlFor="cuti-month" className="font-label text-[11px] font-black text-slate-700 uppercase tracking-wider">
                       Bulan Cuti (Teks)
                     </label>
                     <input
+                      id="cuti-month"
                       type="text"
                       value={cutiMonth}
                       onChange={(e) => setCutiMonth(e.target.value)}
                       placeholder="Contoh: Juli 2026"
-                      className="px-4 py-2.5 bg-white/80 border border-slate-200 rounded-xl font-body text-sm text-slate-800 focus:outline-none focus:border-primary/50 focus:bg-white min-h-[44px]"
+                      className="px-4 py-2.5 bg-white border border-slate-300 rounded-xl font-body text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary min-h-[44px]"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full py-3 bg-primary text-white rounded-xl font-headline font-bold text-sm hover:bg-primary/95 hover:shadow-md transition-all duration-300 min-h-[44px] flex items-center justify-center"
+                    disabled={submittingCuti}
+                    className="w-full py-3 bg-primary text-white rounded-xl font-headline font-bold text-sm hover:bg-primary/90 transition-colors min-h-[44px] flex items-center justify-center disabled:opacity-60"
                   >
-                    Tambah Catatan Cuti
+                    {submittingCuti ? "Menyimpan..." : "Tambah Catatan Cuti"}
                   </button>
                 </form>
               </div>
 
               {/* Tabel Cuti List */}
-              <div className="col-span-12 lg:col-span-8 bg-white/50 backdrop-blur-xl border border-white/60 p-6 rounded-[1.8rem] shadow-sm flex flex-col gap-4 overflow-hidden h-[600px]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/50 pb-3">
-                  <h3 className="font-headline font-black text-lg text-slate-800">Daftar Cuti Terdaftar</h3>
+              <div className="col-span-12 lg:col-span-8 bg-white/80 border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col gap-4 overflow-hidden h-[600px]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                  <h2 className="font-headline font-black text-lg text-slate-900">Daftar Cuti Terdaftar</h2>
                   <div className="flex bg-slate-100 p-1 rounded-xl w-max">
                     <button
+                      type="button"
+                      aria-pressed={cutiFilter === "active"}
                       onClick={() => setCutiFilter("active")}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[44px] ${
+                      className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors min-h-[44px] ${
                         cutiFilter === "active"
                           ? "bg-white text-primary shadow-sm"
-                          : "text-slate-600 hover:text-slate-900"
+                          : "text-slate-700 hover:text-slate-900"
                       }`}
                     >
                       Cuti Aktif
                     </button>
                     <button
+                      type="button"
+                      aria-pressed={cutiFilter === "archived"}
                       onClick={() => setCutiFilter("archived")}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[44px] ${
+                      className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors min-h-[44px] ${
                         cutiFilter === "archived"
                           ? "bg-white text-primary shadow-sm"
-                          : "text-slate-600 hover:text-slate-900"
+                          : "text-slate-700 hover:text-slate-900"
                       }`}
                     >
                       Cuti Terarsip
@@ -959,11 +1136,24 @@ export const CmsDashboard: React.FC = () => {
                 
                 <div className="flex-grow overflow-y-auto pr-1">
                   {loadingData ? (
-                    <div className="h-full flex items-center justify-center py-20">
+                    <div role="status" className="h-full flex flex-col items-center justify-center gap-3 py-20">
                       <div className="w-8 h-8 border-[3px] border-primary border-t-transparent rounded-full animate-spin"></div>
+                      <span className="text-sm font-medium text-slate-700">Memuat daftar cuti...</span>
+                    </div>
+                  ) : cutiError ? (
+                    <div role="alert" className="h-full flex flex-col items-center justify-center gap-3 py-20 text-center">
+                      <AlertCircle aria-hidden="true" size={28} className="text-red-700" />
+                      <p className="font-semibold text-sm text-red-900">{cutiError}</p>
+                      <button
+                        type="button"
+                        onClick={() => loadCutiData(cutiFilter)}
+                        className="px-4 py-2 min-h-[44px] bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-bold"
+                      >
+                        Coba Lagi
+                      </button>
                     </div>
                   ) : cutiList.length === 0 ? (
-                    <div className="text-center opacity-40 py-20">
+                    <div className="text-center text-slate-700 py-20 font-medium text-sm">
                       <span>
                         {cutiFilter === "active" 
                           ? "Belum ada catatan cuti terdaftar. Silakan tambah data manual." 
@@ -976,7 +1166,7 @@ export const CmsDashboard: React.FC = () => {
                       <div className="overflow-x-auto hidden md:block">
                         <table className="w-full text-left border-collapse text-sm hidden md:table">
                           <thead>
-                            <tr className="border-b border-slate-200 text-slate-500 font-label font-bold text-xs uppercase tracking-wider">
+                            <tr className="border-b border-slate-200 text-slate-700 font-label font-bold text-xs uppercase tracking-wider">
                               <th className="pb-3">Nama Pegawai</th>
                               <th className="pb-3">Rentang Tanggal Cuti</th>
                               <th className="pb-3">Bulan</th>
@@ -985,26 +1175,30 @@ export const CmsDashboard: React.FC = () => {
                           </thead>
                           <tbody>
                             {cutiList.map((cuti) => (
-                              <tr key={cuti.id} className="border-b border-slate-200/50 hover:bg-white/20 transition-colors">
-                                <td className="py-4 font-bold text-slate-800">{cuti.employeeName}</td>
+                              <tr key={cuti.id} className="border-b border-slate-200/70 hover:bg-slate-50 transition-colors">
+                                <td className="py-4 font-bold text-slate-900">{cuti.employeeName}</td>
                                 <td className="py-4 text-cyan-800 font-label font-bold text-xs uppercase tracking-wider">{cuti.dateRange}</td>
-                                <td className="py-4 text-slate-500 text-xs">{cuti.monthText}</td>
+                                <td className="py-4 text-slate-700 text-xs">{cuti.monthText}</td>
                                 <td className="py-4 text-right">
                                   {cutiFilter === "active" ? (
                                     <button
+                                      type="button"
                                       onClick={() => setCutiToArchive(cuti)}
-                                      className="text-amber-500 hover:bg-amber-50 hover:text-amber-700 rounded-xl transition-all duration-300 min-h-[44px] min-w-[44px] flex items-center justify-center inline-flex"
+                                      aria-label={`Arsipkan cuti ${cuti.employeeName}`}
+                                      className="text-amber-700 hover:bg-amber-50 hover:text-amber-900 rounded-xl transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
                                       title="Arsipkan"
                                     >
-                                      <Archive size={16} />
+                                      <Archive aria-hidden="true" size={16} />
                                     </button>
                                   ) : (
                                     <button
+                                      type="button"
                                       onClick={() => setCutiToRestore(cuti)}
-                                      className="text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700 rounded-xl transition-all duration-300 min-h-[44px] min-w-[44px] flex items-center justify-center inline-flex"
+                                      aria-label={`Pulihkan cuti ${cuti.employeeName}`}
+                                      className="text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900 rounded-xl transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
                                       title="Pulihkan"
                                     >
-                                      <RotateCcw size={16} />
+                                      <RotateCcw aria-hidden="true" size={16} />
                                     </button>
                                   )}
                                 </td>
@@ -1017,31 +1211,33 @@ export const CmsDashboard: React.FC = () => {
                       {/* Mobile View: Card List */}
                       <div data-testid="cuti-mobile-list" className="block md:hidden space-y-4">
                         {cutiList.map((cuti) => (
-                          <div key={cuti.id} className="bg-white/60 border border-slate-200/50 p-4 rounded-2xl flex items-center justify-between gap-4">
-                            <div className="space-y-1">
-                              <h4 className="font-bold text-slate-900 text-sm leading-snug">{cuti.employeeName}</h4>
+                          <div key={cuti.id} className="bg-white border border-slate-200 p-4 rounded-2xl flex items-center justify-between gap-4">
+                            <div className="space-y-1 min-w-0">
+                              <h3 className="font-bold text-slate-900 text-sm leading-snug">{cuti.employeeName}</h3>
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs mt-1">
                                 <span className="text-cyan-800 font-bold font-label uppercase">{cuti.dateRange}</span>
                                 {cuti.monthText && (
-                                  <span className="text-slate-500">{cuti.monthText}</span>
+                                  <span className="text-slate-700">{cuti.monthText}</span>
                                 )}
                               </div>
                             </div>
                             {cutiFilter === "active" ? (
                               <button
+                                type="button"
                                 onClick={() => setCutiToArchive(cuti)}
-                                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-amber-500 hover:bg-amber-50 hover:text-amber-700 rounded-xl transition-all duration-300"
+                                className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center text-amber-700 hover:bg-amber-50 hover:text-amber-900 rounded-xl transition-colors"
                                 aria-label="Arsipkan cuti"
                               >
-                                <Archive size={16} />
+                                <Archive aria-hidden="true" size={16} />
                               </button>
                             ) : (
                               <button
+                                type="button"
                                 onClick={() => setCutiToRestore(cuti)}
-                                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700 rounded-xl transition-all duration-300"
+                                className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900 rounded-xl transition-colors"
                                 aria-label="Pulihkan cuti"
                               >
-                                <RotateCcw size={16} />
+                                <RotateCcw aria-hidden="true" size={16} />
                               </button>
                             )}
                           </div>
@@ -1056,83 +1252,84 @@ export const CmsDashboard: React.FC = () => {
         </div>
       </main>
 
+      {/* Modal Konfirmasi Hapus Agenda */}
+      <ConfirmModal
+        open={!!agendaToDelete}
+        title="Hapus Agenda Kegiatan"
+        icon={<Trash2 aria-hidden="true" className="text-red-700" size={20} />}
+        description={
+          <>
+            Apakah Anda yakin ingin menghapus agenda <strong>{agendaToDelete?.title}</strong>? Tindakan ini tidak dapat dibatalkan.
+          </>
+        }
+        confirmLabel="Hapus"
+        confirmClassName="bg-red-700 hover:bg-red-800 text-white"
+        loading={modalLoading}
+        onCancel={() => setAgendaToDelete(null)}
+        onConfirm={confirmDeleteAgenda}
+      />
+
       {/* Modal Konfirmasi Arsipkan */}
-      {cutiToArchive && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white p-6 rounded-[2rem] shadow-xl border border-slate-200/50 max-w-md w-full mx-4">
-            <h3 className="font-headline font-black text-lg text-slate-800 mb-2 flex items-center gap-2">
-              <Archive className="text-amber-500" size={20} />
-              <span>Arsipkan Catatan Cuti</span>
-            </h3>
-            <p className="text-sm text-slate-600 font-medium mb-6">
-              Apakah Anda yakin ingin mengarsipkan catatan cuti untuk <strong>{cutiToArchive.employeeName}</strong>? Catatan ini akan dipindahkan ke tab "Cuti Terarsip".
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setCutiToArchive(null)}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs min-h-[44px]"
-              >
-                Batal
-              </button>
-              <button
-                onClick={async () => {
-                  const id = cutiToArchive.id;
-                  setCutiToArchive(null);
-                  try {
-                    await deleteEmployeeLeave(id);
-                    showNotif("Catatan cuti berhasil diarsipkan!");
-                    loadCutiData();
-                  } catch (e: any) {
-                    showNotif("Gagal mengarsipkan cuti: " + e.message, "error");
-                  }
-                }}
-                className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs min-h-[44px]"
-              >
-                Arsipkan
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        open={!!cutiToArchive}
+        title="Arsipkan Catatan Cuti"
+        icon={<Archive aria-hidden="true" className="text-amber-700" size={20} />}
+        description={
+          <>
+            Apakah Anda yakin ingin mengarsipkan catatan cuti untuk <strong>{cutiToArchive?.employeeName}</strong>? Catatan ini akan dipindahkan ke tab &ldquo;Cuti Terarsip&rdquo;.
+          </>
+        }
+        confirmLabel="Arsipkan"
+        confirmClassName="bg-amber-700 hover:bg-amber-800 text-white"
+        loading={modalLoading}
+        onCancel={() => setCutiToArchive(null)}
+        onConfirm={async () => {
+          if (!cutiToArchive) return;
+          const id = cutiToArchive.id;
+          setModalLoading(true);
+          try {
+            await deleteEmployeeLeave(id);
+            setCutiToArchive(null);
+            showNotif("Catatan cuti berhasil diarsipkan!");
+            loadCutiData();
+          } catch (e: any) {
+            showNotif("Gagal mengarsipkan cuti: " + e.message, "error");
+          } finally {
+            setModalLoading(false);
+          }
+        }}
+      />
 
       {/* Modal Konfirmasi Pulihkan */}
-      {cutiToRestore && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white p-6 rounded-[2rem] shadow-xl border border-slate-200/50 max-w-md w-full mx-4">
-            <h3 className="font-headline font-black text-lg text-slate-800 mb-2 flex items-center gap-2">
-              <RotateCcw className="text-emerald-500" size={20} />
-              <span>Pulihkan Catatan Cuti</span>
-            </h3>
-            <p className="text-sm text-slate-700 font-medium mb-6">
-              Apakah Anda yakin ingin memulihkan catatan cuti untuk <strong>{cutiToRestore.employeeName}</strong>? Catatan ini akan kembali ke tab "Cuti Aktif".
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setCutiToRestore(null)}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs min-h-[44px]"
-              >
-                Batal
-              </button>
-              <button
-                onClick={async () => {
-                  const id = cutiToRestore.id;
-                  setCutiToRestore(null);
-                  try {
-                    await restoreEmployeeLeave(id);
-                    showNotif("Catatan cuti berhasil dipulihkan!");
-                    loadCutiData();
-                  } catch (e: any) {
-                    showNotif("Gagal memulihkan cuti: " + e.message, "error");
-                  }
-                }}
-                className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl text-xs min-h-[44px]"
-              >
-                Pulihkan
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        open={!!cutiToRestore}
+        title="Pulihkan Catatan Cuti"
+        icon={<RotateCcw aria-hidden="true" className="text-emerald-700" size={20} />}
+        description={
+          <>
+            Apakah Anda yakin ingin memulihkan catatan cuti untuk <strong>{cutiToRestore?.employeeName}</strong>? Catatan ini akan kembali ke tab &ldquo;Cuti Aktif&rdquo;.
+          </>
+        }
+        confirmLabel="Pulihkan"
+        confirmClassName="bg-emerald-700 hover:bg-emerald-800 text-white"
+        loading={modalLoading}
+        onCancel={() => setCutiToRestore(null)}
+        onConfirm={async () => {
+          if (!cutiToRestore) return;
+          const id = cutiToRestore.id;
+          setModalLoading(true);
+          try {
+            await restoreEmployeeLeave(id);
+            setCutiToRestore(null);
+            showNotif("Catatan cuti berhasil dipulihkan!");
+            loadCutiData();
+          } catch (e: any) {
+            showNotif("Gagal memulihkan cuti: " + e.message, "error");
+          } finally {
+            setModalLoading(false);
+          }
+        }}
+      />
     </div>
   );
 };

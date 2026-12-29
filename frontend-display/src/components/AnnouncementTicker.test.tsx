@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { AnnouncementTicker } from "./AnnouncementTicker";
 import { useTickerData } from "../hooks/useTickerData";
 
@@ -15,6 +15,8 @@ jest.mock("lucide-react", () => ({
   TrendingUp: () => <div data-testid="icon-trending-up" />,
   Megaphone: () => <div data-testid="icon-megaphone" />,
   ShieldAlert: () => <div data-testid="icon-shield-alert" />,
+  Pause: () => <div data-testid="icon-pause" />,
+  Play: () => <div data-testid="icon-play" />,
 }));
 
 describe("AnnouncementTicker Component", () => {
@@ -125,9 +127,15 @@ describe("AnnouncementTicker Component", () => {
     expect(screen.getByText("ALERT ACTIVE")).toBeInTheDocument();
     expect(screen.queryByText("System Online")).not.toBeInTheDocument();
 
-    // GEMPA TERKINI badge should have special pulse and bold classes
+    // GEMPA TERKINI badge should have high-contrast white/red-700 alert styling without endless pulse
     const gempaBadge = screen.getByText("GEMPA TERKINI");
-    expect(gempaBadge.className).toContain("bg-white text-red-600 animate-pulse font-extrabold");
+    expect(gempaBadge.className).toContain("bg-white text-red-700 font-extrabold");
+
+    // Pause control toggles marquee playback state
+    const pauseBtn = screen.getByRole("button", { name: "Jeda teks berjalan" });
+    expect(pauseBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pauseBtn);
+    expect(screen.getByRole("button", { name: "Lanjutkan teks berjalan" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("renders stale data fallback when error occurs but stale data is still present", () => {

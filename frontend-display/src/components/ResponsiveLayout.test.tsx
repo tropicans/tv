@@ -35,6 +35,8 @@ jest.mock('lucide-react', () => ({
   TrendingUp: () => <div data-testid="icon-trending-up" />,
   Megaphone: () => <div data-testid="icon-megaphone" />,
   ShieldAlert: () => <div data-testid="icon-shield-alert" />,
+  Pause: () => <div data-testid="icon-pause" />,
+  Play: () => <div data-testid="icon-play" />,
 }));
 
 // Mock API module
@@ -150,12 +152,14 @@ describe('Responsive Layout tests', () => {
   });
 
   const setWindowWidth = (width: number) => {
-    Object.defineProperty(window, 'innerWidth', {
-      writable: true,
-      configurable: true,
-      value: width,
+    act(() => {
+      Object.defineProperty(window, 'innerWidth', {
+        writable: true,
+        configurable: true,
+        value: width,
+      });
+      window.dispatchEvent(new Event('resize'));
     });
-    window.dispatchEvent(new Event('resize'));
   };
 
   afterEach(() => {

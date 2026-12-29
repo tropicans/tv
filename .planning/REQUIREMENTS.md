@@ -20,11 +20,11 @@
 
 ### Gelombang 2: WCAG AA Contrast, UI States & Accessibility (Phase 10)
 
-- [ ] **A11Y-01**: Every text, badge, icon, and button color pairing across `/`, `/agenda`, and `/admin` meets WCAG AA (`4.5:1` normal text, `3.0:1` large text and non-text UI boundaries) verified with `contrast-check.py`, including removing `opacity-25`/`opacity-40` on empty states.
-- [ ] **A11Y-02**: Every data view provides complete empty, loading, and error states: `MeetingList` empty state, `HourlyWeather` loading/error, `PrayerTimes` unavailable state, `/` error retry button + auto-retry note, `CmsDashboard` separate error states (never disguised as empty), and `disabled`/loading submit & action states to prevent double submits.
-- [ ] **A11Y-03**: Global base CSS provides `cursor: pointer` on enabled controls (`cursor: not-allowed` on disabled), high-contrast `:focus-visible` indicator (replacing bare `focus:outline-none`), `@media (prefers-reduced-motion: reduce)` handling, and visible pause/play controls for auto-moving content longer than 5 seconds (`AnnouncementTicker`, `MeetingList`, `AgendaDashboard` carousel/cuti scroll).
-- [ ] **A11Y-04**: `CmsDashboard` meets full keyboard and ARIA interaction standards: `htmlFor`/`id` on all 7 inputs, `aria-label` on all icon-only buttons (`aria-hidden="true"` on icons), `<button>` backdrop + Escape/focus-return + `aria-expanded`/`aria-controls` on mobile drawer, `role="dialog"` + `aria-modal="true"` + `aria-labelledby` + Escape + focus trap/return on Archive/Restore/Delete-Agenda modals (replacing `window.confirm`), keyboard-navigable ARIA combobox for employee autocomplete, and `role="status"` toast with close button and no floating animation.
-- [ ] **A11Y-05**: Document and landmark semantics pass cleanly: dynamic `document.title` per route, sequential heading hierarchy (`h1` -> `h2` -> `h3`) on all routes and loading/error screens, `aria-hidden="true"` on duplicated marquee meeting cards, `aria-pressed` on week selector buttons, and zero `act()` warnings in `ResponsiveLayout.test.tsx`.
+- [x] **A11Y-01**: Every text, badge, icon, and button color pairing across `/`, `/agenda`, and `/admin` meets WCAG AA (`4.5:1` normal text, `3.0:1` large text and non-text UI boundaries) verified with `contrast-check.py`, including removing `opacity-25`/`opacity-40` on empty states.
+- [x] **A11Y-02**: Every data view provides complete empty, loading, and error states: `MeetingList` empty state, `HourlyWeather` loading/error, `PrayerTimes` unavailable state, `/` error retry button + auto-retry note, `CmsDashboard` separate error states (never disguised as empty), and `disabled`/loading submit & action states to prevent double submits.
+- [x] **A11Y-03**: Global base CSS provides `cursor: pointer` on enabled controls (`cursor: not-allowed` on disabled), high-contrast `:focus-visible` indicator (replacing bare `focus:outline-none`), `@media (prefers-reduced-motion: reduce)` handling, and visible pause/play controls for auto-moving content longer than 5 seconds (`AnnouncementTicker`, `MeetingList`, `AgendaDashboard` carousel/cuti scroll).
+- [x] **A11Y-04**: `CmsDashboard` meets full keyboard and ARIA interaction standards: `htmlFor`/`id` on all 7 inputs, `aria-label` on all icon-only buttons (`aria-hidden="true"` on icons), `<button>` backdrop + Escape/focus-return + `aria-expanded`/`aria-controls` on mobile drawer, `role="dialog"` + `aria-modal="true"` + `aria-labelledby` + Escape + focus trap/return on Archive/Restore/Delete-Agenda modals (replacing `window.confirm`), keyboard-navigable ARIA combobox for employee autocomplete, and `role="status"` toast with close button and no floating animation.
+- [x] **A11Y-05**: Document and landmark semantics pass cleanly: dynamic `document.title` per route, sequential heading hierarchy (`h1` -> `h2` -> `h3`) on all routes and loading/error screens, `aria-hidden="true"` on duplicated marquee meeting cards, `aria-pressed` on week selector buttons, and zero `act()` warnings in `ResponsiveLayout.test.tsx`.
 
 ### Gelombang 3: Design System, Visual Cohesion, Performance & Cleanup (Phase 11)
 
@@ -57,11 +57,11 @@
 | MOB-05 | Phase 9 | Complete |
 | MOB-06 | Phase 9 | Complete |
 | MOB-07 | Phase 9 | Complete |
-| A11Y-01 | Phase 10 | Pending |
-| A11Y-02 | Phase 10 | Pending |
-| A11Y-03 | Phase 10 | Pending |
-| A11Y-04 | Phase 10 | Pending |
-| A11Y-05 | Phase 10 | Pending |
+| A11Y-01 | Phase 10 | Complete |
+| A11Y-02 | Phase 10 | Complete |
+| A11Y-03 | Phase 10 | Complete |
+| A11Y-04 | Phase 10 | Complete |
+| A11Y-05 | Phase 10 | Complete |
 | DSGN-01 | Phase 11 | Pending |
 | DSGN-02 | Phase 11 | Pending |
 | DSGN-03 | Phase 11 | Pending |

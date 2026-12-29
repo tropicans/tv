@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useDisplayData } from "./hooks/useDisplayData";
 import Header from "./components/Header";
 import VideoEmbed from "./components/VideoEmbed";
@@ -11,20 +11,36 @@ import { CmsDashboard } from "./components/CmsDashboard";
 
 // Default dashboard layout split out to respect React Rules of Hooks
 function AppContent() {
-  const { data, error } = useDisplayData();
+  const { data, error, refetch } = useDisplayData();
 
   if (error) {
     return (
-      <div className="h-screen w-screen bg-background flex items-center justify-center font-body">
+      <div className="min-h-screen w-full bg-background flex items-center justify-center font-body p-4">
         <div className="fixed inset-0 bg-gradient-to-br from-surface-bright via-secondary-fixed to-primary-fixed/20 z-[-1]"></div>
-        <div className="text-center bg-white/70 backdrop-blur-md p-8 rounded-2xl border border-white/40 shadow-2xl">
-          <span className="material-symbols-outlined text-error text-6xl mb-4 block">
+        <div
+          role="alert"
+          className="text-center bg-white/95 p-8 rounded-2xl border border-slate-200 shadow-lg max-w-md w-full"
+        >
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-error text-6xl mb-4 block"
+          >
             error
           </span>
-          <p className="text-on-background text-xl font-bold font-headline">
-            Gagal memuat data
+          <h1 className="text-on-background text-xl font-bold font-headline">
+            Gagal memuat data dashboard
+          </h1>
+          <p className="text-on-surface-variant mt-2 text-sm">{error}</p>
+          <p className="text-slate-600 mt-1 text-xs">
+            Sistem akan mencoba ulang otomatis setiap 30 detik.
           </p>
-          <p className="text-on-surface-variant mt-2">{error}</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-6 px-6 py-2.5 min-h-[44px] bg-primary hover:bg-primary/90 text-white rounded-xl font-headline font-bold text-sm transition-colors"
+          >
+            Coba Lagi
+          </button>
         </div>
       </div>
     );
@@ -32,11 +48,16 @@ function AppContent() {
 
   if (!data) {
     return (
-      <div className="h-screen w-screen bg-background flex items-center justify-center font-body">
+      <div className="min-h-screen w-full bg-background flex items-center justify-center font-body p-4">
         <div className="fixed inset-0 bg-gradient-to-br from-surface-bright via-secondary-fixed to-primary-fixed/20 z-[-1]"></div>
-        <div className="text-center bg-white/70 backdrop-blur-md p-8 rounded-2xl border border-white/40 shadow-lg">
+        <div
+          role="status"
+          className="text-center bg-white/95 p-8 rounded-2xl border border-slate-200 shadow-lg"
+        >
           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-on-surface-variant font-medium tracking-wide">Memuat dashboard...</p>
+          <h1 className="text-on-surface-variant font-bold text-base font-headline">
+            Memuat dashboard...
+          </h1>
         </div>
       </div>
     );
@@ -78,13 +99,26 @@ function App() {
   const searchParams = new URLSearchParams(window.location.search);
   const view = searchParams.get("view");
 
-  // Route to the new TV Agenda view
-  if (path === "/agenda" || view === "agenda") {
+  const isAgenda = path === "/agenda" || view === "agenda";
+  const isAdmin = path === "/admin" || path === "/cms" || view === "admin" || view === "cms";
+
+  useEffect(() => {
+    if (isAgenda) {
+      document.title = "Agenda Mingguan - PPKASN Kemensetneg";
+    } else if (isAdmin) {
+      document.title = "CMS Admin - PPKASN Kemensetneg";
+    } else {
+      document.title = "Dashboard TV - PPKASN Kemensetneg";
+    }
+  }, [isAgenda, isAdmin]);
+
+  // Route to the TV Agenda view
+  if (isAgenda) {
     return <AgendaDashboard />;
   }
 
   // Route to the CMS Admin panel
-  if (path === "/admin" || path === "/cms" || view === "admin" || view === "cms") {
+  if (isAdmin) {
     return <CmsDashboard />;
   }
 

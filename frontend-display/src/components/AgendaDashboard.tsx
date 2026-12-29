@@ -3,7 +3,7 @@ import { fetchAgendaDisplayData } from "../api";
 import Header from "./Header";
 import { AnnouncementTicker } from "./AnnouncementTicker";
 import { HourlyWeather } from "./HourlyWeather";
-import { Calendar, Clock, MapPin, AlertCircle, RefreshCw, Users } from "lucide-react";
+import { Calendar, Clock, MapPin, AlertCircle, RefreshCw, Users, Pause, Play } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface Event {
@@ -41,9 +41,21 @@ export const AgendaDashboard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   
-  // Carousel States
+  // Carousel & Motion States
   const [activeWeek, setActiveWeek] = useState<1 | 2>(1);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isAutoPaused, setIsAutoPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const motionPaused = isAutoPaused || prefersReducedMotion;
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
 
   const getCutiMonthTitle = (): string => {
     const months = [
@@ -83,18 +95,18 @@ export const AgendaDashboard: React.FC = () => {
 
   // Auto cycle weeks every 15 seconds
   useEffect(() => {
-    if (isMobile) return;
+    if (isMobile || motionPaused) return;
     const cycleInterval = setInterval(() => {
       setActiveWeek((prev) => (prev === 1 ? 2 : 1));
     }, 15 * 1000);
     return () => clearInterval(cycleInterval);
-  }, [isMobile]);
+  }, [isMobile, motionPaused]);
 
   // Auto scroll cuti list when content overflows
   const cutiContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isMobile) return;
+    if (isMobile || motionPaused) return;
     const container = cutiContainerRef.current;
     if (!container) return;
 
@@ -144,7 +156,7 @@ export const AgendaDashboard: React.FC = () => {
       clearInterval(scrollInterval);
       clearTimeout(holdTimer);
     };
-  }, [data, isMobile]);
+  }, [data, isMobile, motionPaused]);
 
 
 
@@ -186,19 +198,20 @@ export const AgendaDashboard: React.FC = () => {
 
   if (error) {
     return (
-      <div className="h-screen w-screen bg-background flex items-center justify-center font-body">
+      <div className="min-h-screen w-full bg-background flex items-center justify-center font-body p-4">
         <div className="fixed inset-0 bg-gradient-to-br from-surface-bright via-secondary-fixed to-primary-fixed/20 z-[-1]"></div>
-        <div className="text-center bg-white/75 backdrop-blur-md p-10 rounded-3xl border border-white/50 shadow-2xl max-w-md">
-          <AlertCircle className="w-16 h-16 text-error mx-auto mb-4 animate-bounce" />
-          <h2 className="text-on-background text-2xl font-black font-headline tracking-tight uppercase">
+        <div role="alert" className="text-center bg-white/95 p-8 sm:p-10 rounded-2xl border border-slate-200 shadow-lg max-w-md w-full">
+          <AlertCircle aria-hidden="true" className="w-16 h-16 text-error mx-auto mb-4" />
+          <h1 className="text-on-background text-2xl font-black font-headline tracking-tight uppercase">
             Gagal Memuat Agenda
-          </h2>
+          </h1>
           <p className="text-on-surface-variant mt-3 text-sm">{error}</p>
           <button 
+            type="button"
             onClick={() => { setLoading(true); loadData(); }}
-            className="mt-6 px-6 py-2.5 bg-primary text-white rounded-full font-label text-xs font-black tracking-wider uppercase hover:bg-primary-container hover:shadow-lg transition-all duration-300 flex items-center gap-2 mx-auto"
+            className="mt-6 px-6 py-2.5 min-h-[44px] bg-primary text-white rounded-xl font-label text-xs font-black tracking-wider uppercase hover:bg-primary/90 transition-colors flex items-center gap-2 mx-auto"
           >
-            <RefreshCw size={14} />
+            <RefreshCw aria-hidden="true" size={14} />
             <span>Coba Lagi</span>
           </button>
         </div>
@@ -208,11 +221,11 @@ export const AgendaDashboard: React.FC = () => {
 
   if (loading || !data) {
     return (
-      <div className="h-screen w-screen bg-background flex items-center justify-center font-body">
+      <div className="min-h-screen w-full bg-background flex items-center justify-center font-body p-4">
         <div className="fixed inset-0 bg-gradient-to-br from-surface-bright via-secondary-fixed to-primary-fixed/20 z-[-1]"></div>
-        <div className="text-center bg-white/75 backdrop-blur-md p-10 rounded-3xl border border-white/50 shadow-xl">
+        <div role="status" className="text-center bg-white/95 p-8 sm:p-10 rounded-2xl border border-slate-200 shadow-lg">
           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-on-surface-variant font-label text-xs font-black tracking-widest uppercase">Memuat Agenda TV...</p>
+          <h1 className="text-on-surface-variant font-label text-xs font-black tracking-widest uppercase">Memuat Agenda TV...</h1>
         </div>
       </div>
     );
@@ -258,6 +271,7 @@ export const AgendaDashboard: React.FC = () => {
             <div className="flex items-center gap-1.5 p-1.5 bg-white/50 backdrop-blur-md rounded-2xl border border-white/60 shadow-sm">
               <button
                 type="button"
+                aria-pressed={activeWeek === 1}
                 onClick={() => setActiveWeek(1)}
                 className={`px-4 md:px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black tracking-widest uppercase transition-colors duration-300 cursor-pointer whitespace-nowrap ${
                   activeWeek === 1 ? "bg-primary text-white shadow-sm hover:bg-primary/90" : "text-slate-700 font-bold hover:bg-slate-200/70"
@@ -267,6 +281,7 @@ export const AgendaDashboard: React.FC = () => {
               </button>
               <button
                 type="button"
+                aria-pressed={activeWeek === 2}
                 onClick={() => setActiveWeek(2)}
                 className={`px-4 md:px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black tracking-widest uppercase transition-colors duration-300 cursor-pointer whitespace-nowrap ${
                   activeWeek === 2 ? "bg-primary text-white shadow-sm hover:bg-primary/90" : "text-slate-700 font-bold hover:bg-slate-200/70"
@@ -275,11 +290,24 @@ export const AgendaDashboard: React.FC = () => {
                 Minggu Depan
               </button>
             </div>
+
+            {!isMobile && (
+              <button
+                type="button"
+                onClick={() => setIsAutoPaused((prev) => !prev)}
+                aria-pressed={motionPaused}
+                aria-label={motionPaused ? "Lanjutkan rotasi otomatis minggu dan gulir cuti" : "Jeda rotasi otomatis minggu dan gulir cuti"}
+                className="min-h-[44px] px-3.5 flex items-center gap-2 rounded-xl bg-white/80 border border-slate-200/80 text-slate-800 hover:bg-white text-xs font-bold transition-colors"
+              >
+                {motionPaused ? <Play aria-hidden="true" size={14} /> : <Pause aria-hidden="true" size={14} />}
+                <span>{motionPaused ? "Putar" : "Jeda"}</span>
+              </button>
+            )}
             
             {/* MD3 Tonal Pagination Dots */}
-            <div className="hidden sm:flex items-center gap-2 ml-auto bg-white/40 px-4 py-2.5 rounded-full border border-white/40">
-              <div className={`h-2.5 rounded-full transition-all duration-500 ${activeWeek === 1 ? "bg-primary w-6" : "bg-slate-400/60 w-2.5"}`}></div>
-              <div className={`h-2.5 rounded-full transition-all duration-500 ${activeWeek === 2 ? "bg-primary w-6" : "bg-slate-400/60 w-2.5"}`}></div>
+            <div aria-hidden="true" className="hidden sm:flex items-center gap-2 ml-auto bg-white/60 px-4 py-2.5 rounded-full border border-white/60">
+              <div className={`h-2.5 rounded-full transition-all duration-300 ${activeWeek === 1 ? "bg-primary w-6" : "bg-slate-500/60 w-2.5"}`}></div>
+              <div className={`h-2.5 rounded-full transition-all duration-300 ${activeWeek === 2 ? "bg-primary w-6" : "bg-slate-500/60 w-2.5"}`}></div>
             </div>
           </div>
 
@@ -306,9 +334,9 @@ export const AgendaDashboard: React.FC = () => {
                     >
                       {/* Day Header */}
                       <div className="pb-3 mb-3 border-b border-slate-200/70 flex flex-col shrink-0">
-                        <h3 className="font-headline font-black text-2xl lg:text-3xl text-slate-800 leading-none">
+                        <h2 className="font-headline font-black text-2xl lg:text-3xl text-slate-800 leading-none">
                           {dayName}
-                        </h3>
+                        </h2>
                         <span className="font-label text-[11px] font-bold text-cyan-800 uppercase tracking-wider mt-2 min-h-[2rem] leading-tight block">
                           {displayDate}
                         </span>
@@ -330,9 +358,9 @@ export const AgendaDashboard: React.FC = () => {
                               className="bg-white rounded-[1.2rem] p-3.5 lg:p-4 shadow-sm border border-slate-100 flex flex-col gap-2 hover:shadow-md transition-shadow duration-300"
                             >
                               {/* Title */}
-                              <h4 className="font-headline font-black text-sm md:text-base text-slate-900 tracking-tight leading-snug">
+                              <h3 className="font-headline font-black text-sm md:text-base text-slate-900 tracking-tight leading-snug">
                                 {event.title}
-                              </h4>
+                              </h3>
 
                               {/* Time */}
                               {event.timeText && (
@@ -377,9 +405,9 @@ export const AgendaDashboard: React.FC = () => {
                 <Users size={18} strokeWidth={2.5} />
               </div>
               <div>
-                <h3 className="font-headline font-black text-xl text-slate-800 leading-none">
+                <h2 className="font-headline font-black text-xl text-slate-800 leading-none">
                   Cuti Pegawai
-                </h3>
+                </h2>
                 <span className="font-label text-[10px] font-black text-slate-600 uppercase tracking-widest mt-1 block">
                   {getCutiMonthTitle()}
                 </span>
