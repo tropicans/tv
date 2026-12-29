@@ -43,7 +43,7 @@ function AppContent() {
   }
 
   return (
-    <div className="bg-background font-body text-on-background min-h-screen overflow-y-auto md:h-screen md:overflow-hidden w-screen selection:bg-transparent">
+    <div className="bg-background font-body text-on-background min-h-screen flex flex-col md:h-screen md:overflow-hidden w-full selection:bg-transparent">
       {/* Global Background Gradient */}
       <div className="fixed inset-0 bg-gradient-to-br from-surface-bright via-secondary-fixed to-primary-fixed/20 z-[-1]"></div>
 
@@ -51,7 +51,7 @@ function AppContent() {
       <Header />
 
       {/* Main Content Canvas (Full Width) */}
-      <main className="px-6 md:px-12 pt-48 md:pt-36 pb-20 min-h-screen md:h-screen flex flex-col gap-6 md:grid md:grid-cols-12 md:grid-rows-6 md:gap-8 md:overflow-hidden">
+      <main className="flex-1 md:min-h-0 px-4 sm:px-6 md:px-10 lg:px-12 py-5 md:py-5 flex flex-col gap-5 md:grid md:grid-cols-12 md:grid-rows-6 md:gap-6 md:overflow-hidden">
         
         {/* Main Content Video/Hero Card */}
         <VideoEmbed />

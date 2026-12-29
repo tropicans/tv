@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { 
   fetchAgendaEvents, 
   createAgendaEvent, 
@@ -205,6 +205,21 @@ export const CmsDashboard: React.FC = () => {
     loadAuthConfig();
   }, []);
 
+  const handleGoogleLoginCallback = useCallback(async (response: any) => {
+    setLoginLoading(true);
+    setLoginError(null);
+    try {
+      const res = await loginWithGoogle(response.credential);
+      showNotif("Berhasil masuk dengan akun Google!");
+      setAdminEmail(res.email || "");
+      setIsAuthenticated(true);
+    } catch (e: any) {
+      setLoginError(e.message || "Gagal masuk menggunakan Google.");
+    } finally {
+      setLoginLoading(false);
+    }
+  }, []);
+
   // Initialize Google Sign-In when Client ID is loaded
   useEffect(() => {
     if (checkingAuth || isAuthenticated || !googleClientId) return;
@@ -229,24 +244,11 @@ export const CmsDashboard: React.FC = () => {
     };
 
     return () => {
-      document.body.removeChild(script);
+      if (document.body.contains(script)) {
+        document.body.removeChild(script);
+      }
     };
-  }, [checkingAuth, isAuthenticated, googleClientId]);
-
-  const handleGoogleLoginCallback = async (response: any) => {
-    setLoginLoading(true);
-    setLoginError(null);
-    try {
-      const res = await loginWithGoogle(response.credential);
-      showNotif("Berhasil masuk dengan akun Google!");
-      setAdminEmail(res.email || "");
-      setIsAuthenticated(true);
-    } catch (e: any) {
-      setLoginError(e.message || "Gagal masuk menggunakan Google.");
-    } finally {
-      setLoginLoading(false);
-    }
-  };
+  }, [checkingAuth, isAuthenticated, googleClientId, handleGoogleLoginCallback]);
 
 
 
@@ -256,7 +258,7 @@ export const CmsDashboard: React.FC = () => {
     showNotif("Berhasil keluar dari sesi Admin.");
   };
 
-  const loadAgendaData = async () => {
+  const loadAgendaData = useCallback(async () => {
     setLoadingData(true);
     try {
       const res = await fetchAgendaEvents();
@@ -266,9 +268,9 @@ export const CmsDashboard: React.FC = () => {
     } finally {
       setLoadingData(false);
     }
-  };
+  }, []);
 
-  const loadCutiData = async (filter?: "active" | "archived" | "all") => {
+  const loadCutiData = useCallback(async (filter?: "active" | "archived" | "all") => {
     setLoadingData(true);
     try {
       const res = await fetchEmployeeLeaves(filter || cutiFilter);
@@ -278,7 +280,7 @@ export const CmsDashboard: React.FC = () => {
     } finally {
       setLoadingData(false);
     }
-  };
+  }, [cutiFilter]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -291,7 +293,7 @@ export const CmsDashboard: React.FC = () => {
     } else if (activeTab === "cuti") {
       loadCutiData(cutiFilter);
     }
-  }, [activeTab, isAuthenticated, cutiFilter]);
+  }, [activeTab, isAuthenticated, cutiFilter, loadAgendaData, loadCutiData]);
 
   const handleAddAgenda = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -354,17 +356,6 @@ export const CmsDashboard: React.FC = () => {
     }
   };
 
-  const handleDeleteCutiItem = async (id: string) => {
-    if (!window.confirm("Apakah Anda yakin ingin menghapus catatan cuti ini?")) return;
-    try {
-      await deleteEmployeeLeave(id);
-      showNotif("Catatan cuti berhasil dihapus!");
-      loadCutiData();
-    } catch (e: any) {
-      showNotif("Gagal menghapus cuti: " + e.message, "error");
-    }
-  };
-
   if (checkingAuth) {
     return (
       <div className="h-screen w-screen bg-background flex items-center justify-center font-body">
@@ -379,7 +370,7 @@ export const CmsDashboard: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="h-screen w-screen bg-[#081e27] flex items-center justify-center font-body relative overflow-hidden">
+      <div className="h-screen w-screen bg-[#081e27] flex items-center justify-center font-body relative overflow-hidden p-4">
         <div className="absolute w-[600px] h-[600px] rounded-full bg-cyan-900/30 blur-[120px] -top-52 -left-52 animate-slowpan"></div>
         <div className="absolute w-[500px] h-[500px] rounded-full bg-[#00677f]/20 blur-[100px] -bottom-52 -right-52 animate-float"></div>
 
@@ -390,7 +381,7 @@ export const CmsDashboard: React.FC = () => {
           </div>
         )}
 
-        <div className="w-[450px] bg-white/10 backdrop-blur-xl border border-white/10 p-10 rounded-[2.5rem] shadow-2xl flex flex-col items-center">
+        <div className="w-full max-w-[450px] bg-white/10 backdrop-blur-xl border border-white/10 p-6 sm:p-10 rounded-[2.5rem] shadow-2xl flex flex-col items-center">
           <img
             src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Logo_Setneg_RI.svg/960px-Logo_Setneg_RI.svg.png"
             alt="Logo Setneg"
@@ -446,9 +437,8 @@ export const CmsDashboard: React.FC = () => {
       )}
 
       {/* Sidebar Navigation */}
-      <aside 
-        role="complementary"
-        className={`w-80 bg-white/90 backdrop-blur-xl border-r border-slate-200/50 flex flex-col p-6 shrink-0 h-full fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:bg-white/50 ${
+      <aside
+        className={`w-[min(20rem,85vw)] bg-white/90 backdrop-blur-xl border-r border-slate-200/50 flex flex-col p-6 shrink-0 h-full fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:bg-white/50 ${
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -569,7 +559,7 @@ export const CmsDashboard: React.FC = () => {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="lg:hidden p-2 text-slate-650 hover:text-slate-900 bg-white/60 border border-slate-200 rounded-xl shadow-sm hover:shadow transition-all duration-300 min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="lg:hidden p-2 text-slate-700 hover:text-slate-900 bg-white/60 border border-slate-200 rounded-xl shadow-sm hover:shadow transition-all duration-300 min-h-[44px] min-w-[44px] flex items-center justify-center"
               aria-label="Buka menu sidebar"
             >
               <Menu size={20} />
@@ -624,7 +614,7 @@ export const CmsDashboard: React.FC = () => {
                     <span className="font-label text-xs font-black text-slate-400 uppercase tracking-widest block">
                       Total Agenda Terdaftar
                     </span>
-                    <span className="font-headline font-black text-3xl text-slate-850 mt-1 block">
+                    <span className="font-headline font-black text-3xl text-slate-900 mt-1 block">
                       {agendaEvents.length} Kegiatan
                     </span>
                   </div>
@@ -639,7 +629,7 @@ export const CmsDashboard: React.FC = () => {
                     <span className="font-label text-xs font-black text-slate-400 uppercase tracking-widest block">
                       Total Pegawai Cuti
                     </span>
-                    <span className="font-headline font-black text-3xl text-slate-850 mt-1 block">
+                    <span className="font-headline font-black text-3xl text-slate-900 mt-1 block">
                       {cutiList.length} Orang
                     </span>
                   </div>
@@ -653,7 +643,7 @@ export const CmsDashboard: React.FC = () => {
                   <span>Panduan Pengelolaan Layar TV Agenda</span>
                 </h3>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm leading-relaxed text-slate-650 font-medium">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm leading-relaxed text-slate-700 font-medium">
                   {/* Agenda Columns instructions */}
                   <div className="bg-white/50 p-6 rounded-2xl border border-slate-200/20 space-y-3">
                     <h4 className="font-headline font-bold text-slate-800 flex items-center gap-2">
@@ -770,7 +760,7 @@ export const CmsDashboard: React.FC = () => {
                 <div className="flex-grow overflow-y-auto pr-1">
                   {loadingData ? (
                     <div className="h-full flex items-center justify-center py-20">
-                      <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-8 h-8 border-[3px] border-primary border-t-transparent rounded-full animate-spin"></div>
                     </div>
                   ) : agendaEvents.length === 0 ? (
                     <div className="text-center opacity-40 py-20">
@@ -946,20 +936,20 @@ export const CmsDashboard: React.FC = () => {
                   <div className="flex bg-slate-100 p-1 rounded-xl w-max">
                     <button
                       onClick={() => setCutiFilter("active")}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[36px] ${
+                      className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[44px] ${
                         cutiFilter === "active"
                           ? "bg-white text-primary shadow-sm"
-                          : "text-slate-500 hover:text-slate-800"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
                       Cuti Aktif
                     </button>
                     <button
                       onClick={() => setCutiFilter("archived")}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[36px] ${
+                      className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[44px] ${
                         cutiFilter === "archived"
                           ? "bg-white text-primary shadow-sm"
-                          : "text-slate-500 hover:text-slate-800"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
                       Cuti Terarsip
@@ -970,7 +960,7 @@ export const CmsDashboard: React.FC = () => {
                 <div className="flex-grow overflow-y-auto pr-1">
                   {loadingData ? (
                     <div className="h-full flex items-center justify-center py-20">
-                      <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-8 h-8 border-[3px] border-primary border-t-transparent rounded-full animate-spin"></div>
                     </div>
                   ) : cutiList.length === 0 ? (
                     <div className="text-center opacity-40 py-20">
@@ -1113,7 +1103,7 @@ export const CmsDashboard: React.FC = () => {
               <RotateCcw className="text-emerald-500" size={20} />
               <span>Pulihkan Catatan Cuti</span>
             </h3>
-            <p className="text-sm text-slate-655 font-medium mb-6">
+            <p className="text-sm text-slate-700 font-medium mb-6">
               Apakah Anda yakin ingin memulihkan catatan cuti untuk <strong>{cutiToRestore.employeeName}</strong>? Catatan ini akan kembali ke tab "Cuti Aktif".
             </p>
             <div className="flex justify-end gap-3">

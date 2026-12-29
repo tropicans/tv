@@ -8,15 +8,15 @@
 
 ### Gelombang 1: Blockers, Mobile Layout & Data Integrity (Phase 9)
 
-- [ ] **QUAL-01**: Production build succeeds under `CI=true npm run build` with zero ESLint warnings across `CmsDashboard.tsx` and `MeetingList.tsx`.
-- [ ] **QUAL-02**: All loading spinners render visibly (no `border-3`) and all non-existent Tailwind color classes (`text-cyan-850`, `text-slate-450`, `text-slate-650`, `text-slate-655`, `text-slate-850`) are replaced with valid Tailwind classes.
-- [ ] **DATA-01**: `backend/src/services/ticker.ts` returns empty string instead of fabricated market values (`Rp 18.000`, `IHSG 7.200`, `Emas Antam Rp 2.610.000/gr`) or fake BMKG weather text on upstream failure, and fixes `"PANTUAN LALIN"` to `"PANTAUAN LALIN"`.
-- [ ] **ASSET-01**: `frontend-display/public/logo192.png` and `logo512.png` are true `192x192` and `512x512` PNGs resized cleanly from `Logo-Bangga-Melayani-Bangsa.png`, and `manifest.json` `theme_color` matches `index.html` (`#296483`).
-- [ ] **MOB-03**: Mobile vertical scrolling works natively on `/` and `/agenda` (viewport is not trapped by global `body { overflow: hidden }`).
-- [ ] **MOB-04**: `Header` never overlaps `<main>` content on desktop (`1440x900`, `1280x720`) or mobile (`390x844`) across `/` and `/agenda`.
-- [ ] **MOB-05**: `AnnouncementTicker` footer remains legible on `390x844` mobile without crushing marquee text to `0px`, clipping logos, or pushing status off-screen.
-- [ ] **MOB-06**: `HourlyWeather` renders cleanly without clipping inside `/agenda` `col-span-3` (`1440x900` and `1280x720`) and fits comfortably vertically on `/` desktop.
-- [ ] **MOB-07**: All interactive touch targets meet `>= 44x44px` (`Minggu Ini`/`Minggu Depan`, `Cuti Aktif`/`Cuti Terarsip`), active week button hover contrast bug (`hover:bg-slate-100/50`) is fixed, mobile sidebar drawer uses `w-[min(20rem,85vw)]`, `/admin` login card has horizontal margin on `390px` mobile, `PrayerTimes` mobile row avoids lonely `ISYA` wrap, and `AgendaDashboard` column header dates align evenly across all 5 days.
+- [x] **QUAL-01**: Production build succeeds under `CI=true npm run build` with zero ESLint warnings across `CmsDashboard.tsx` and `MeetingList.tsx`.
+- [x] **QUAL-02**: All loading spinners render visibly (no `border-3`) and all non-existent Tailwind color classes (`text-cyan-850`, `text-slate-450`, `text-slate-650`, `text-slate-655`, `text-slate-850`) are replaced with valid Tailwind classes.
+- [x] **DATA-01**: `backend/src/services/ticker.ts` returns empty string instead of fabricated market values (`Rp 18.000`, `IHSG 7.200`, `Emas Antam Rp 2.610.000/gr`) or fake BMKG weather text on upstream failure, and fixes `"PANTUAN LALIN"` to `"PANTAUAN LALIN"`.
+- [x] **ASSET-01**: `frontend-display/public/logo192.png` and `logo512.png` are true `192x192` and `512x512` PNGs resized cleanly from `Logo-Bangga-Melayani-Bangsa.png`, and `manifest.json` `theme_color` matches `index.html` (`#296483`).
+- [x] **MOB-03**: Mobile vertical scrolling works natively on `/` and `/agenda` (viewport is not trapped by global `body { overflow: hidden }`).
+- [x] **MOB-04**: `Header` never overlaps `<main>` content on desktop (`1440x900`, `1280x720`) or mobile (`390x844`) across `/` and `/agenda`.
+- [x] **MOB-05**: `AnnouncementTicker` footer remains legible on `390x844` mobile without crushing marquee text to `0px`, clipping logos, or pushing status off-screen.
+- [x] **MOB-06**: `HourlyWeather` renders cleanly without clipping inside `/agenda` `col-span-3` (`1440x900` and `1280x720`) and fits comfortably vertically on `/` desktop.
+- [x] **MOB-07**: All interactive touch targets meet `>= 44x44px` (`Minggu Ini`/`Minggu Depan`, `Cuti Aktif`/`Cuti Terarsip`), active week button hover contrast bug (`hover:bg-slate-100/50`) is fixed, mobile sidebar drawer uses `w-[min(20rem,85vw)]`, `/admin` login card has horizontal margin on `390px` mobile, `PrayerTimes` mobile row avoids lonely `ISYA` wrap, and `AgendaDashboard` column header dates align evenly across all 5 days.
 
 ### Gelombang 2: WCAG AA Contrast, UI States & Accessibility (Phase 10)
 
@@ -48,15 +48,15 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| QUAL-01 | Phase 9 | Pending |
-| QUAL-02 | Phase 9 | Pending |
-| DATA-01 | Phase 9 | Pending |
-| ASSET-01 | Phase 9 | Pending |
-| MOB-03 | Phase 9 | Pending |
-| MOB-04 | Phase 9 | Pending |
-| MOB-05 | Phase 9 | Pending |
-| MOB-06 | Phase 9 | Pending |
-| MOB-07 | Phase 9 | Pending |
+| QUAL-01 | Phase 9 | Complete |
+| QUAL-02 | Phase 9 | Complete |
+| DATA-01 | Phase 9 | Complete |
+| ASSET-01 | Phase 9 | Complete |
+| MOB-03 | Phase 9 | Complete |
+| MOB-04 | Phase 9 | Complete |
+| MOB-05 | Phase 9 | Complete |
+| MOB-06 | Phase 9 | Complete |
+| MOB-07 | Phase 9 | Complete |
 | A11Y-01 | Phase 10 | Pending |
 | A11Y-02 | Phase 10 | Pending |
 | A11Y-03 | Phase 10 | Pending |

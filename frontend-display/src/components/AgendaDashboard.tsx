@@ -240,7 +240,7 @@ export const AgendaDashboard: React.FC = () => {
   const currentWeekDays = activeWeek === 1 ? week1Days : week2Days;
 
   return (
-    <div className="bg-background font-body text-on-background min-h-screen overflow-y-auto md:h-screen md:overflow-hidden w-screen selection:bg-transparent">
+    <div className="bg-background font-body text-on-background min-h-screen flex flex-col md:h-screen md:overflow-hidden w-full selection:bg-transparent">
       {/* Global Background Gradient */}
       <div className="fixed inset-0 bg-gradient-to-br from-surface-bright via-secondary-fixed to-primary-fixed/20 z-[-1]"></div>
 
@@ -248,26 +248,28 @@ export const AgendaDashboard: React.FC = () => {
       <Header />
 
       {/* Main content grid */}
-      <main className="px-6 md:px-12 pt-48 md:pt-36 pb-20 min-h-screen md:h-screen flex flex-col gap-6 md:grid md:grid-cols-12 md:grid-rows-6 md:gap-8">
+      <main className="flex-1 md:min-h-0 px-4 sm:px-6 md:px-10 lg:px-12 py-5 md:py-5 flex flex-col gap-5 md:grid md:grid-cols-12 md:grid-rows-6 md:gap-6 md:overflow-hidden">
         
         {/* Left Side: 5 Column Weekly Agenda Calendar (span 9) */}
-        <div className="col-span-9 row-span-6 flex flex-col h-auto md:h-full pb-2 order-1">
+        <div className="col-span-9 row-span-6 flex flex-col h-auto md:h-full md:min-h-0 pb-1 order-1">
           
           {/* Active Week Paging Indicators Banner */}
-          <div className="flex items-center gap-4 mb-4 shrink-0">
-            <div className="flex items-center gap-2 p-1.5 bg-white/50 backdrop-blur-md rounded-2xl border border-white/60 shadow-sm">
+          <div className="flex items-center gap-3 md:gap-4 mb-4 shrink-0">
+            <div className="flex items-center gap-1.5 p-1.5 bg-white/50 backdrop-blur-md rounded-2xl border border-white/60 shadow-sm">
               <button
+                type="button"
                 onClick={() => setActiveWeek(1)}
-                className={`px-5 py-2 rounded-xl text-xs font-black tracking-widest uppercase transition-all duration-500 cursor-pointer hover:bg-slate-100/50 ${
-                  activeWeek === 1 ? "bg-primary text-white shadow-sm hover:bg-primary" : "text-slate-500 font-bold"
+                className={`px-4 md:px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black tracking-widest uppercase transition-colors duration-300 cursor-pointer whitespace-nowrap ${
+                  activeWeek === 1 ? "bg-primary text-white shadow-sm hover:bg-primary/90" : "text-slate-700 font-bold hover:bg-slate-200/70"
                 }`}
               >
                 Minggu Ini
               </button>
               <button
+                type="button"
                 onClick={() => setActiveWeek(2)}
-                className={`px-5 py-2 rounded-xl text-xs font-black tracking-widest uppercase transition-all duration-500 cursor-pointer hover:bg-slate-100/50 ${
-                  activeWeek === 2 ? "bg-primary text-white shadow-sm hover:bg-primary" : "text-slate-500 font-bold"
+                className={`px-4 md:px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black tracking-widest uppercase transition-colors duration-300 cursor-pointer whitespace-nowrap ${
+                  activeWeek === 2 ? "bg-primary text-white shadow-sm hover:bg-primary/90" : "text-slate-700 font-bold hover:bg-slate-200/70"
                 }`}
               >
                 Minggu Depan
@@ -275,14 +277,14 @@ export const AgendaDashboard: React.FC = () => {
             </div>
             
             {/* MD3 Tonal Pagination Dots */}
-            <div className="flex items-center gap-2 ml-auto bg-white/40 px-4 py-2.5 rounded-full border border-white/40">
-              <div className={`h-2.5 rounded-full transition-all duration-500 ${activeWeek === 1 ? "bg-primary w-6" : "bg-slate-400/40 w-2.5"}`}></div>
-              <div className={`h-2.5 rounded-full transition-all duration-500 ${activeWeek === 2 ? "bg-primary w-6" : "bg-slate-400/40 w-2.5"}`}></div>
+            <div className="hidden sm:flex items-center gap-2 ml-auto bg-white/40 px-4 py-2.5 rounded-full border border-white/40">
+              <div className={`h-2.5 rounded-full transition-all duration-500 ${activeWeek === 1 ? "bg-primary w-6" : "bg-slate-400/60 w-2.5"}`}></div>
+              <div className={`h-2.5 rounded-full transition-all duration-500 ${activeWeek === 2 ? "bg-primary w-6" : "bg-slate-400/60 w-2.5"}`}></div>
             </div>
           </div>
 
           {/* Sliding Week viewport */}
-          <div className="flex-grow relative overflow-hidden">
+          <div className="flex-grow relative overflow-hidden md:min-h-0">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeWeek}
@@ -290,7 +292,7 @@ export const AgendaDashboard: React.FC = () => {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: activeWeek === 1 ? 150 : -150 }}
                 transition={{ duration: 0.5, ease: "easeInOut" }}
-                className="flex flex-col gap-6 w-full h-auto md:grid md:grid-cols-5 md:h-full md:absolute md:inset-0"
+                className="flex flex-col gap-4 lg:gap-5 w-full h-auto md:grid md:grid-cols-5 md:h-full md:absolute md:inset-0"
               >
                 {currentWeekDays.map((dayDate, index) => {
                   const { dateText, events } = getEventsForDate(dayDate);
@@ -300,24 +302,24 @@ export const AgendaDashboard: React.FC = () => {
                   return (
                     <div
                       key={dayName}
-                      className="flex flex-col h-auto md:h-full bg-white/95 rounded-[2.2rem] p-6 shadow-md border border-white/80 overflow-hidden"
+                      className="flex flex-col h-auto md:h-full md:min-h-0 bg-white/95 rounded-[2rem] p-4 lg:p-5 shadow-md border border-white/80 overflow-hidden"
                     >
                       {/* Day Header */}
-                      <div className="pb-4 mb-4 border-b border-slate-200/50 flex flex-col shrink-0">
-                        <h3 className="font-headline font-black text-3xl text-slate-800 leading-none">
+                      <div className="pb-3 mb-3 border-b border-slate-200/70 flex flex-col shrink-0">
+                        <h3 className="font-headline font-black text-2xl lg:text-3xl text-slate-800 leading-none">
                           {dayName}
                         </h3>
-                        <span className="font-label text-xs font-bold text-cyan-850 uppercase tracking-widest mt-2 block">
+                        <span className="font-label text-[11px] font-bold text-cyan-800 uppercase tracking-wider mt-2 min-h-[2rem] leading-tight block">
                           {displayDate}
                         </span>
                       </div>
 
                       {/* Events list */}
-                      <div className="flex-grow overflow-y-visible md:overflow-y-auto space-y-4 pr-1 scrollbar-none">
+                      <div className="flex-grow overflow-y-visible md:overflow-y-auto space-y-3 pr-1 scrollbar-none">
                         {events.length === 0 ? (
-                          <div className="h-full flex flex-col items-center justify-center text-center opacity-25 py-12">
-                            <Calendar size={28} className="text-slate-450 mb-2" strokeWidth={1.5} />
-                            <span className="font-body text-xs font-semibold text-slate-500 tracking-wide">
+                          <div className="h-full flex flex-col items-center justify-center text-center py-10 px-1">
+                            <Calendar size={26} className="text-slate-500 mb-2" strokeWidth={1.5} />
+                            <span className="font-body text-xs font-semibold text-slate-600 tracking-wide">
                               Tidak ada agenda
                             </span>
                           </div>
@@ -325,7 +327,7 @@ export const AgendaDashboard: React.FC = () => {
                           events.map((event, eIdx) => (
                             <div
                               key={event.id || eIdx}
-                              className="bg-white rounded-[1.2rem] p-4 md:p-5 shadow-sm border border-slate-100 flex flex-col gap-2.5 hover:shadow-md transition-shadow duration-300"
+                              className="bg-white rounded-[1.2rem] p-3.5 lg:p-4 shadow-sm border border-slate-100 flex flex-col gap-2 hover:shadow-md transition-shadow duration-300"
                             >
                               {/* Title */}
                               <h4 className="font-headline font-black text-sm md:text-base text-slate-900 tracking-tight leading-snug">
@@ -342,8 +344,8 @@ export const AgendaDashboard: React.FC = () => {
 
                               {/* Location */}
                               {event.location && (
-                                <div className="flex items-start gap-1.5 text-xs text-slate-650 font-semibold font-body leading-normal">
-                                  <MapPin size={14} className="shrink-0 mt-0.5 text-slate-400" strokeWidth={2} />
+                                <div className="flex items-start gap-1.5 text-xs text-slate-700 font-semibold font-body leading-normal">
+                                  <MapPin size={14} className="shrink-0 mt-0.5 text-slate-600" strokeWidth={2} />
                                   <span>{event.location}</span>
                                 </div>
                               )}
@@ -360,25 +362,25 @@ export const AgendaDashboard: React.FC = () => {
         </div>
 
         {/* Right Side: Cuti List + Weather Widget (span 3) */}
-        <div className="col-span-3 row-span-6 flex flex-col gap-6 h-auto md:h-full pb-2 order-2">
+        <div className="col-span-3 row-span-6 flex flex-col gap-4 h-auto md:h-full md:min-h-0 pb-1 order-2">
           
           {/* Cuti Pegawai Panel */}
           <motion.div
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="flex-grow flex flex-col bg-white/95 rounded-[2.2rem] p-6 border border-white/80 shadow-md overflow-visible md:overflow-hidden h-auto md:h-full"
+            className="flex-grow flex flex-col bg-white/95 rounded-[2rem] p-5 border border-white/80 shadow-md overflow-visible md:overflow-hidden h-auto md:min-h-0"
           >
             {/* Panel Title */}
-            <div className="flex items-center gap-3 pb-4 mb-4 border-b border-slate-200/50 shrink-0">
-              <div className="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center text-primary shadow-sm">
+            <div className="flex items-center gap-3 pb-3 mb-3 border-b border-slate-200/70 shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center text-on-primary-container shadow-sm">
                 <Users size={18} strokeWidth={2.5} />
               </div>
               <div>
                 <h3 className="font-headline font-black text-xl text-slate-800 leading-none">
                   Cuti Pegawai
                 </h3>
-                <span className="font-label text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 block">
+                <span className="font-label text-[10px] font-black text-slate-600 uppercase tracking-widest mt-1 block">
                   {getCutiMonthTitle()}
                 </span>
               </div>
@@ -387,11 +389,11 @@ export const AgendaDashboard: React.FC = () => {
             {/* Scrollable Cuti List */}
             <div 
               ref={cutiContainerRef}
-              className="flex-grow overflow-y-visible md:overflow-y-auto space-y-3.5 pr-1 scrollbar-none"
+              className="flex-grow overflow-y-visible md:overflow-y-auto space-y-3 pr-1 scrollbar-none"
             >
               {data.cuti.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center opacity-40 px-2 py-10">
-                  <span className="font-body text-xs font-semibold text-slate-500">
+                <div className="h-full flex flex-col items-center justify-center text-center px-2 py-10">
+                  <span className="font-body text-xs font-semibold text-slate-600">
                     Tidak ada cuti bulan ini
                   </span>
                 </div>
@@ -419,9 +421,9 @@ export const AgendaDashboard: React.FC = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            className="hidden md:block shrink-0 h-40"
+            className="hidden md:block shrink-0"
           >
-            <HourlyWeather />
+            <HourlyWeather compact />
           </motion.div>
 
         </div>

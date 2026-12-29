@@ -39,37 +39,37 @@ const PrayerTimes: React.FC<Props> = ({ prayerTime }) => {
   if (!prayerTime) return null;
 
   return (
-    <section className="col-span-5 row-span-1 bg-white/60 backdrop-blur-xl rounded-[1.5rem] px-6 py-4 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0 border border-white/40 h-auto md:h-full overflow-hidden">
-      <div className="flex flex-col items-center gap-1 md:items-start border-b pb-3 md:border-r md:pb-0 md:pr-4 md:border-b-0 border-outline-variant/30 shrink-0 justify-center w-full md:w-auto">
-        <div className="flex items-center gap-2 mb-1">
+    <section className="col-span-5 row-span-1 bg-white/60 backdrop-blur-xl rounded-[1.5rem] px-4 md:px-5 py-3 shadow-xl flex flex-col md:flex-row items-center justify-between gap-3 md:gap-0 border border-white/40 h-auto md:h-full min-h-0 overflow-hidden">
+      <div className="flex flex-col items-center gap-0.5 md:items-start border-b pb-2 md:border-r md:pb-0 md:pr-4 md:border-b-0 border-outline-variant/30 shrink-0 justify-center w-full md:w-auto">
+        <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-primary text-xl">mosque</span>
           <span className="font-label text-[11px] font-black text-on-surface uppercase tracking-[0.10em]">Waktu Shalat</span>
         </div>
-        <span className="text-[10px] text-outline font-bold tracking-widest">CILANDAK (UTC+7)</span>
+        <span className="text-[10px] text-slate-600 font-bold tracking-widest">CILANDAK (UTC+7)</span>
       </div>
       
-      <div className="flex-grow flex flex-wrap justify-center sm:justify-around gap-2 sm:gap-4 md:gap-2 items-center px-2 w-full md:w-auto">
+      <div className="flex-grow grid grid-cols-5 gap-1 md:flex md:justify-around md:gap-2 items-center px-1 md:px-2 w-full md:w-auto">
         {PRAYER_LABELS.map((p) => {
           const isUpcoming = upcomingPrayer === p.key;
           return (
             <div
               key={p.key}
-              className={`flex flex-col items-center transition-all duration-300 ${
+              className={`flex flex-col items-center transition-all duration-300 px-1 py-1.5 md:px-2.5 md:py-1.5 rounded-xl ${
                 isUpcoming
-                  ? "bg-primary-fixed/30 px-3 py-2 rounded-xl scale-105"
+                  ? "bg-primary-fixed/40"
                   : ""
               }`}
             >
               <span
-                className={`font-label text-[9px] font-black uppercase mb-1 ${
-                  isUpcoming ? "text-primary drop-shadow-sm" : "text-outline"
+                className={`font-label text-[9px] font-black uppercase mb-0.5 leading-none ${
+                  isUpcoming ? "text-primary" : "text-slate-600"
                 }`}
               >
                 {p.label}
               </span>
               <span
-                className={`font-headline font-extrabold ${
-                  isUpcoming ? "text-xl text-primary drop-shadow-sm" : "text-base text-on-surface"
+                className={`font-headline font-extrabold tabular-nums leading-tight ${
+                  isUpcoming ? "text-sm sm:text-base md:text-xl text-primary" : "text-xs sm:text-sm md:text-base text-on-surface"
                 }`}
               >
                 {prayerTime[p.key as keyof PrayerTime] as string}

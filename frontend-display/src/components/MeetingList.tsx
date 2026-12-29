@@ -6,15 +6,6 @@ interface Props {
   meetings: Meeting[];
 }
 
-function formatTime(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleTimeString("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).replace('.', ':');
-}
-
 function formatDate(startIso: string, endIso: string | null): string {
   const d1 = new Date(startIso);
   const formattedStart = d1.toLocaleDateString("id-ID", {

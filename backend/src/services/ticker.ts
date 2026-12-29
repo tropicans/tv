@@ -68,7 +68,7 @@ async function fetchBMKGGempa(): Promise<{ text: string; alert: boolean }> {
   } catch (err) {
     console.error("[Ticker Service] Failed to fetch BMKG:", err);
     return {
-      text: "BMKG INFO: Prakiraan cuaca DKI Jakarta hari ini umumnya cerah berawan dengan potensi hujan ringan di Jakarta Selatan.",
+      text: "",
       alert: false
     };
   }
@@ -116,12 +116,10 @@ async function fetchInternalAnnouncements(): Promise<string> {
   }
 }
 
-// 4. Fetch Kurs USD/IDR and calculate IHSG
+// 4. Fetch Kurs USD/IDR, IHSG, and Antam gold equivalent (omit any feed that fails)
 async function fetchFinanceData(): Promise<string> {
-  let idrRate = 18000; // Fallback
-  let kursText = "USD/IDR: Rp 18.000";
-  let trendText = "IHSG: 7.200 (0.00%)";
-  let goldText = "Emas Antam: Rp 2.610.000/gr";
+  let idrRate: number | null = null;
+  const parts: string[] = [];
 
   // 1. Fetch USD/IDR exchange rate
   try {
@@ -129,14 +127,14 @@ async function fetchFinanceData(): Promise<string> {
     if (response.ok) {
       const data = await response.json();
       const rate = data.rates?.IDR;
-      if (rate) {
+      if (typeof rate === "number" && Number.isFinite(rate) && rate > 0) {
         idrRate = rate;
         const formattedRate = new Intl.NumberFormat("id-ID", {
           style: "currency",
           currency: "IDR",
           maximumFractionDigits: 0
         }).format(idrRate).replace(/\s/g, " ");
-        kursText = `USD/IDR: ${formattedRate}`;
+        parts.push(`USD/IDR: ${formattedRate}`);
       }
     }
   } catch (err) {
@@ -152,12 +150,12 @@ async function fetchFinanceData(): Promise<string> {
       if (result) {
         const currentIhsg = result.meta?.regularMarketPrice;
         const prevClose = result.meta?.chartPreviousClose;
-        if (currentIhsg && prevClose) {
+        if (typeof currentIhsg === "number" && typeof prevClose === "number" && prevClose > 0) {
           const change = currentIhsg - prevClose;
           const pctChange = ((change / prevClose) * 100).toFixed(2);
           const trendSign = change >= 0 ? "+" : "";
           const formattedIhsg = currentIhsg.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          trendText = `IHSG: ${formattedIhsg} (${trendSign}${pctChange}%)`;
+          parts.push(`IHSG: ${formattedIhsg} (${trendSign}${pctChange}%)`);
         }
       }
     }
@@ -165,34 +163,36 @@ async function fetchFinanceData(): Promise<string> {
     console.error("[Ticker Service] Failed to fetch IHSG from Yahoo:", err);
   }
 
-  // 3. Fetch Gold spot price (GC=F) from Yahoo Finance and calculate Antam equivalent
-  try {
-    const response = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/GC=F");
-    if (response.ok) {
-      const data = await response.json();
-      const result = data.chart?.result?.[0];
-      if (result) {
-        const goldPriceUsd = result.meta?.regularMarketPrice;
-        if (goldPriceUsd) {
-          // 1 troy ounce = 31.1034768 grams
-          const goldPricePerGramUsd = goldPriceUsd / 31.1034768;
-          // Apply 9% estimated Antam premium (manufacturing, import, tax, margins)
-          const goldPricePerGramIdr = Math.round(goldPricePerGramUsd * idrRate * 1.09);
-          
-          const formattedGold = new Intl.NumberFormat("id-ID", {
-            style: "currency",
-            currency: "IDR",
-            maximumFractionDigits: 0
-          }).format(goldPricePerGramIdr).replace(/\s/g, " ");
-          goldText = `Emas Antam: ${formattedGold}/gr`;
+  // 3. Fetch Gold spot price (GC=F) only when live USD/IDR rate is also available
+  if (idrRate !== null) {
+    try {
+      const response = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/GC=F");
+      if (response.ok) {
+        const data = await response.json();
+        const result = data.chart?.result?.[0];
+        if (result) {
+          const goldPriceUsd = result.meta?.regularMarketPrice;
+          if (typeof goldPriceUsd === "number" && Number.isFinite(goldPriceUsd) && goldPriceUsd > 0) {
+            // 1 troy ounce = 31.1034768 grams
+            const goldPricePerGramUsd = goldPriceUsd / 31.1034768;
+            // Apply 9% estimated Antam premium (manufacturing, import, tax, margins)
+            const goldPricePerGramIdr = Math.round(goldPricePerGramUsd * idrRate * 1.09);
+
+            const formattedGold = new Intl.NumberFormat("id-ID", {
+              style: "currency",
+              currency: "IDR",
+              maximumFractionDigits: 0
+            }).format(goldPricePerGramIdr).replace(/\s/g, " ");
+            parts.push(`Emas Antam (est.): ${formattedGold}/gr`);
+          }
         }
       }
+    } catch (err) {
+      console.error("[Ticker Service] Failed to fetch Gold price from Yahoo:", err);
     }
-  } catch (err) {
-    console.error("[Ticker Service] Failed to fetch Gold price from Yahoo:", err);
   }
 
-  return `${trendText}  |  ${kursText}  |  ${goldText}`;
+  return parts.join("  |  ");
 }
 
 // 5. Generate or Fetch Traffic Data
@@ -217,7 +217,7 @@ async function fetchTrafficData(): Promise<string> {
         } else if (currentSpeed < freeFlowSpeed * 0.7) {
           status = "Padat Merayap";
         }
-        return `PANTUAN LALIN (Bundaran HI): Arus kendaraan terpantau ${status} dengan kecepatan rata-rata ${currentSpeed} km/jam.`;
+        return `PANTAUAN LALIN (Bundaran HI): Arus kendaraan terpantau ${status} dengan kecepatan rata-rata ${currentSpeed} km/jam.`;
       }
     } catch (err) {
       console.error("[Ticker Service] Failed to fetch TomTom traffic:", err);

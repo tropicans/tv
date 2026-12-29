@@ -25,7 +25,11 @@ const getWeatherIcon = (code: number, size: number = 64, className: string = "")
   return <CloudSun size={size} className={`text-sky-500 ${className}`} strokeWidth={2} />;
 };
 
-export const HourlyWeather = () => {
+interface HourlyWeatherProps {
+  compact?: boolean;
+}
+
+export const HourlyWeather: React.FC<HourlyWeatherProps> = ({ compact = false }) => {
   const [forecast, setForecast] = useState<Forecast[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -74,35 +78,72 @@ export const HourlyWeather = () => {
   const current = forecast[0];
   const nextHours = forecast.slice(1);
 
+  if (compact) {
+    return (
+      <section className="w-full bg-white/80 backdrop-blur-xl rounded-2xl px-4 py-3 shadow-sm flex flex-col gap-2.5 border border-white/60 overflow-hidden">
+        <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <MapPin size={14} className="text-primary shrink-0" strokeWidth={2.5} />
+            <span className="font-label text-[11px] font-bold text-slate-700 uppercase tracking-wider truncate">
+              Cilandak
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-2xl font-headline font-black text-slate-800 tracking-tight tabular-nums leading-none">
+              {current.temp}°
+            </span>
+            {getWeatherIcon(current.code, 26)}
+          </div>
+        </div>
+        <div className="grid grid-cols-4 gap-1">
+          {nextHours.map((f, i) => {
+            const timeStr = f.time.substring(11, 16);
+            return (
+              <div key={i} className="flex flex-col items-center gap-1 min-w-0">
+                <span className="font-label text-[11px] text-slate-600 font-bold tabular-nums leading-none">
+                  {timeStr}
+                </span>
+                {getWeatherIcon(f.code, 20)}
+                <span className="font-headline font-extrabold text-sm text-slate-800 tabular-nums leading-none">
+                  {f.temp}°
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section className="hidden md:flex col-span-5 row-span-1 bg-white/70 backdrop-blur-2xl rounded-[1.5rem] px-8 py-4 shadow-sm items-center justify-between gap-6 border border-white/60 h-full overflow-hidden">
+    <section className="hidden md:flex col-span-5 row-span-1 bg-white/70 backdrop-blur-2xl rounded-[1.5rem] px-6 lg:px-8 py-2.5 shadow-sm items-center justify-between gap-4 border border-white/60 h-full min-h-0 overflow-hidden">
       {/* Current Weather (Left Side) */}
-      <div className="flex flex-col border-r border-slate-200/60 pr-8 shrink-0 justify-center">
-        <div className="flex items-center gap-1.5 mb-1.5 opacity-80">
-          <MapPin size={16} className="text-primary" strokeWidth={2.5} />
+      <div className="flex flex-col border-r border-slate-200/60 pr-5 lg:pr-7 shrink-0 justify-center">
+        <div className="flex items-center gap-1.5 mb-0.5">
+          <MapPin size={15} className="text-primary" strokeWidth={2.5} />
           <span className="font-label text-[11px] font-bold text-slate-600 uppercase tracking-widest">Cilandak</span>
         </div>
-        <div className="flex items-center gap-4">
-          <span className="text-5xl font-headline font-black text-slate-800 tracking-tighter tabular-nums leading-none">
+        <div className="flex items-center gap-3">
+          <span className="text-4xl lg:text-5xl font-headline font-black text-slate-800 tracking-tighter tabular-nums leading-none">
             {current.temp}°
           </span>
           <div className="drop-shadow-sm">
-            {getWeatherIcon(current.code, 46)}
+            {getWeatherIcon(current.code, 40)}
           </div>
         </div>
       </div>
 
       {/* Hourly Forecast (Right Side) */}
-      <div className="flex-grow flex justify-between items-center pl-2">
+      <div className="flex-grow flex justify-between items-center pl-1 min-w-0">
         {nextHours.map((f, i) => {
           const timeStr = f.time.substring(11, 16);
           return (
-            <div key={i} className="flex flex-col items-center gap-2">
-              <span className="font-label text-xs text-slate-500 font-bold tabular-nums tracking-wider">{timeStr}</span>
-              <div className="drop-shadow-sm opacity-90 transition-transform duration-500 hover:scale-110">
-                {getWeatherIcon(f.code, 28)}
+            <div key={i} className="flex flex-col items-center gap-1 min-w-0">
+              <span className="font-label text-xs text-slate-600 font-bold tabular-nums tracking-wider leading-none">{timeStr}</span>
+              <div className="drop-shadow-sm">
+                {getWeatherIcon(f.code, 24)}
               </div>
-              <span className="font-headline font-black text-lg text-slate-700 tabular-nums">{f.temp}°</span>
+              <span className="font-headline font-black text-base text-slate-800 tabular-nums leading-none">{f.temp}°</span>
             </div>
           );
         })}

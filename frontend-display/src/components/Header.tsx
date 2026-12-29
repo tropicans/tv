@@ -9,7 +9,7 @@ const Header: React.FC<HeaderProps> = () => {
   const { time, dateStr } = useClock();
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50 flex flex-col md:flex-row justify-between items-center gap-4 md:gap-0 px-6 md:px-12 py-4 md:py-8 bg-white/60 backdrop-blur-xl border-b border-white/20">
+    <header className="relative w-full shrink-0 z-40 flex flex-col md:flex-row justify-between items-center gap-3 md:gap-0 px-4 sm:px-6 md:px-12 py-4 md:py-5 bg-white/60 backdrop-blur-xl border-b border-white/20">
       <div className="flex flex-col md:flex-row items-center text-center md:text-left gap-4 md:gap-6">
         <div className="flex items-center gap-4">
           <img
