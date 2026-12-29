@@ -106,7 +106,7 @@ describe('CMS Admin Tables & Forms Responsiveness Tests', () => {
 
     // Find instructions container
     const instructionsSpan = screen.getByText('Panduan Pengelolaan Layar TV Agenda');
-    const instructionsHeader = instructionsSpan.closest('h3');
+    const instructionsHeader = instructionsSpan.closest('h2');
     expect(instructionsHeader).toBeInTheDocument();
     
     const instructionsGrid = instructionsHeader?.nextElementSibling;
@@ -260,7 +260,7 @@ describe('CMS Admin Tables & Forms Responsiveness Tests', () => {
     });
     expect((input as HTMLInputElement).value).toBe('Danang Mukhtar Hafid');
 
-    const archiveBtn = screen.getByRole('button', { name: /Arsipkan cuti Yudhi Ardinal/i });
+    const archiveBtn = screen.getAllByRole('button', { name: /Arsipkan cuti Yudhi Ardinal/i })[0];
     await act(async () => {
       fireEvent.click(archiveBtn);
     });
@@ -270,5 +270,23 @@ describe('CMS Admin Tables & Forms Responsiveness Tests', () => {
       fireEvent.keyDown(document, { key: 'Escape' });
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows green status banner (not red alert) after successful logout', async () => {
+    setWindowWidth(1200);
+
+    await act(async () => {
+      render(<CmsDashboard />);
+    });
+
+    const logoutBtn = await screen.findByRole('button', { name: /Keluar/i });
+    await act(async () => {
+      fireEvent.click(logoutBtn);
+    });
+
+    const statusBanner = screen.getByRole('status');
+    expect(statusBanner).toHaveTextContent('Berhasil keluar dari sesi Admin.');
+    expect(statusBanner.className).toContain('bg-emerald-50');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

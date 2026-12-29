@@ -27,6 +27,16 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCancelRef = useRef(onCancel);
+  const loadingRef = useRef(loading);
+
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
+
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
 
   useEffect(() => {
     if (!open) return;
@@ -37,7 +47,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        if (!loading) onCancel();
+        if (!loadingRef.current) onCancelRef.current();
         return;
       }
 
@@ -66,18 +76,18 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       document.removeEventListener("keydown", handleKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, loading, onCancel]);
+  }, [open]);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 p-4">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-white p-6 rounded-2xl shadow-xl border border-slate-200 max-w-md w-full"
+        className="bg-white p-6 rounded-2xl shadow-lg border border-slate-200 max-w-md w-full"
       >
         <h2
           id={titleId}

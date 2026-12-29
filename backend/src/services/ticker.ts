@@ -246,6 +246,7 @@ export async function getTickerData(): Promise<TickerData> {
     fetchTrafficData()
   ]);
 
+  const hasRealData = Boolean(announcements || bmkgResult.text || traffic || news || finance);
   cachedData = {
     announcements,
     bmkg: bmkgResult.text,
@@ -254,7 +255,7 @@ export async function getTickerData(): Promise<TickerData> {
     news,
     finance
   };
-  lastCacheTime = now;
+  lastCacheTime = hasRealData ? now : 0;
 
   return cachedData;
 }

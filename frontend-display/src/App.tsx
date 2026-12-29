@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import { AlertCircle } from "lucide-react";
 import { useDisplayData } from "./hooks/useDisplayData";
 import Header from "./components/Header";
@@ -110,16 +111,28 @@ function App() {
 
   // Route to the TV Agenda view
   if (isAgenda) {
-    return <AgendaDashboard />;
+    return (
+      <MotionConfig reducedMotion="user">
+        <AgendaDashboard />
+      </MotionConfig>
+    );
   }
 
   // Route to the CMS Admin panel
   if (isAdmin) {
-    return <CmsDashboard />;
+    return (
+      <MotionConfig reducedMotion="user">
+        <CmsDashboard />
+      </MotionConfig>
+    );
   }
 
   // Default display dashboard
-  return <AppContent />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <AppContent />
+    </MotionConfig>
+  );
 }
 
 export default App;

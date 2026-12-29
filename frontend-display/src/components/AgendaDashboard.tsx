@@ -58,12 +58,11 @@ export const AgendaDashboard: React.FC = () => {
   }, []);
 
   const getCutiMonthTitle = (): string => {
-    const months = [
-      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-    ];
-    const now = new Date();
-    return `${months[now.getMonth()]} ${now.getFullYear()}`;
+    return new Intl.DateTimeFormat("id-ID", {
+      month: "long",
+      year: "numeric",
+      timeZone: "Asia/Jakarta",
+    }).format(new Date());
   };
 
   useEffect(() => {
@@ -330,14 +329,14 @@ export const AgendaDashboard: React.FC = () => {
                   return (
                     <div
                       key={dayName}
-                      className="flex flex-col h-auto md:h-full md:min-h-0 bg-white/95 rounded-[2rem] p-4 lg:p-5 shadow-md border border-white/80 overflow-hidden"
+                      className="flex flex-col h-auto md:h-full md:min-h-0 bg-white/95 rounded-3xl p-4 lg:p-5 shadow-md border border-slate-200/70 overflow-hidden"
                     >
                       {/* Day Header */}
                       <div className="pb-3 mb-3 border-b border-slate-200/70 flex flex-col shrink-0">
                         <h2 className="font-headline font-black text-2xl lg:text-3xl text-slate-800 leading-none">
                           {dayName}
                         </h2>
-                        <span className="font-label text-[11px] font-bold text-cyan-800 uppercase tracking-wider mt-2 min-h-[2rem] leading-tight block">
+                        <span className="font-label text-xs font-bold text-cyan-800 uppercase tracking-wide mt-2 min-h-[2rem] leading-tight block">
                           {displayDate}
                         </span>
                       </div>
@@ -355,7 +354,7 @@ export const AgendaDashboard: React.FC = () => {
                           events.map((event, eIdx) => (
                             <div
                               key={event.id || eIdx}
-                              className="bg-white rounded-[1.2rem] p-3.5 lg:p-4 shadow-sm border border-slate-100 flex flex-col gap-2 hover:shadow-md transition-shadow duration-300"
+                              className="bg-white rounded-2xl p-3.5 lg:p-4 shadow-sm border border-slate-200/70 flex flex-col gap-2 hover:shadow-md transition-shadow duration-300"
                             >
                               {/* Title */}
                               <h3 className="font-headline font-black text-sm md:text-base text-slate-900 tracking-tight leading-snug">
@@ -397,7 +396,7 @@ export const AgendaDashboard: React.FC = () => {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="flex-grow flex flex-col bg-white/95 rounded-[2rem] p-5 border border-white/80 shadow-md overflow-visible md:overflow-hidden h-auto md:min-h-0"
+            className="flex-grow flex flex-col bg-white/95 rounded-3xl p-5 border border-slate-200/70 shadow-md overflow-visible md:overflow-hidden h-auto md:min-h-0"
           >
             {/* Panel Title */}
             <div className="flex items-center gap-3 pb-3 mb-3 border-b border-slate-200/70 shrink-0">
@@ -429,12 +428,12 @@ export const AgendaDashboard: React.FC = () => {
                 data.cuti.map((leave, lIdx) => (
                   <div
                     key={leave.id || lIdx}
-                    className="bg-white rounded-[1.2rem] p-4 border border-slate-100 flex flex-col gap-1.5 shadow-sm hover:shadow-md transition-shadow duration-300"
+                    className="bg-white rounded-2xl p-4 border border-slate-200/70 flex flex-col gap-1.5 shadow-sm hover:shadow-md transition-shadow duration-300"
                   >
                     <span className="font-headline font-black text-sm text-slate-900">
                       {leave.employeeName}
                     </span>
-                    <span className="font-label text-[10px] font-black text-cyan-800 flex items-center gap-1.5 bg-cyan-50/50 px-2.5 py-1 rounded-full w-max border border-cyan-100/50 uppercase tracking-wider">
+                    <span className="font-label text-xs font-bold text-cyan-800 flex items-center gap-1.5 bg-cyan-50 px-2.5 py-1 rounded-lg w-max border border-cyan-100">
                       <Calendar size={11} className="shrink-0 text-cyan-800" strokeWidth={2.5} />
                       <span>{leave.dateRange}</span>
                     </span>

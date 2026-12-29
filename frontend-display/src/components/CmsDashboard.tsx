@@ -177,6 +177,7 @@ export const CmsDashboard: React.FC = () => {
   // Refs
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const closeDrawerRef = useRef<HTMLButtonElement>(null);
+  const notifTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Clock Hook
   const { time, dateStr } = useClock();
@@ -187,6 +188,12 @@ export const CmsDashboard: React.FC = () => {
   const filteredEmployees = EMPLOYEE_LIST.filter((name) =>
     name.toLowerCase().includes(cutiName.toLowerCase())
   );
+
+  useEffect(() => {
+    return () => {
+      if (notifTimerRef.current) clearTimeout(notifTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isSidebarOpen) return;
@@ -202,8 +209,9 @@ export const CmsDashboard: React.FC = () => {
   }, [isSidebarOpen]);
 
   const showNotif = (text: string, type: "success" | "error" = "success") => {
+    if (notifTimerRef.current) clearTimeout(notifTimerRef.current);
     setNotif({ text, type });
-    setTimeout(() => setNotif(null), 5000);
+    notifTimerRef.current = setTimeout(() => setNotif(null), 5000);
   };
 
   // Check authentication status on mount
@@ -427,16 +435,25 @@ export const CmsDashboard: React.FC = () => {
 
         {notif && (
           <div
-            role="alert"
-            className="fixed top-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-md border text-sm font-semibold bg-red-50 text-red-900 border-red-200 z-50"
+            role={notif.type === "error" ? "alert" : "status"}
+            aria-live="polite"
+            className={`fixed top-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-md border text-sm font-semibold z-50 ${
+              notif.type === "success"
+                ? "bg-emerald-50 text-emerald-900 border-emerald-200"
+                : "bg-red-50 text-red-900 border-red-200"
+            }`}
           >
-            <AlertCircle aria-hidden="true" size={16} />
+            {notif.type === "success" ? <Check aria-hidden="true" size={16} /> : <AlertCircle aria-hidden="true" size={16} />}
             <span>{notif.text}</span>
             <button
               type="button"
               onClick={() => setNotif(null)}
               aria-label="Tutup notifikasi"
-              className="ml-2 p-1 rounded-lg hover:bg-red-100 text-red-900"
+              className={`ml-2 p-1 rounded-lg ${
+                notif.type === "success"
+                  ? "hover:bg-emerald-100 text-emerald-900"
+                  : "hover:bg-red-100 text-red-900"
+              }`}
             >
               <X aria-hidden="true" size={14} />
             </button>
@@ -726,18 +743,36 @@ export const CmsDashboard: React.FC = () => {
           {activeTab === "dashboard" && (
             <div className="space-y-8">
               {/* Statistics Overview Cards */}
+              {(agendaError || cutiError) && (
+                <div role="alert" className="bg-red-50 border border-red-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-red-900 font-semibold">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle aria-hidden="true" size={18} className="shrink-0 text-red-700" />
+                    <span>{agendaError || cutiError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (agendaError) loadAgendaData();
+                      if (cutiError) loadCutiData("active");
+                    }}
+                    className="px-4 py-2 min-h-[44px] bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-bold"
+                  >
+                    Coba Lagi
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Agenda Stat Card */}
                 <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex items-center gap-5">
                   <div className="w-14 h-14 rounded-2xl bg-cyan-100 flex items-center justify-center text-cyan-800 shadow-sm shrink-0">
-                    <Calendar size={28} />
+                    <Calendar aria-hidden="true" size={28} />
                   </div>
                   <div>
                     <span className="font-label text-xs font-black text-slate-600 uppercase tracking-widest block">
                       Total Agenda Terdaftar
                     </span>
                     <span className="font-headline font-black text-3xl text-slate-900 mt-1 block">
-                      {agendaEvents.length} Kegiatan
+                      {agendaError ? "Belum tersedia" : `${agendaEvents.length} Kegiatan`}
                     </span>
                   </div>
                 </div>
@@ -745,33 +780,33 @@ export const CmsDashboard: React.FC = () => {
                 {/* Leaves Stat Card */}
                 <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex items-center gap-5">
                   <div className="w-14 h-14 rounded-2xl bg-teal-100 flex items-center justify-center text-teal-800 shadow-sm shrink-0">
-                    <Users size={28} />
+                    <Users aria-hidden="true" size={28} />
                   </div>
                   <div>
                     <span className="font-label text-xs font-black text-slate-600 uppercase tracking-widest block">
                       Total Pegawai Cuti
                     </span>
                     <span className="font-headline font-black text-3xl text-slate-900 mt-1 block">
-                      {cutiList.length} Orang
+                      {cutiError ? "Belum tersedia" : `${cutiList.length} Orang`}
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Instructions Panel */}
-              <div className="bg-white/40 border border-slate-200/40 p-8 rounded-[2rem] shadow-sm space-y-6">
-                <h3 className="font-headline font-black text-lg text-slate-800 flex items-center gap-2">
-                  <Info size={20} className="text-primary" />
+              <div className="bg-white/95 border border-slate-200 p-6 md:p-8 rounded-2xl shadow-sm space-y-6">
+                <h2 className="font-headline font-black text-lg text-slate-900 flex items-center gap-2">
+                  <Info aria-hidden="true" size={20} className="text-primary" />
                   <span>Panduan Pengelolaan Layar TV Agenda</span>
-                </h3>
+                </h2>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm leading-relaxed text-slate-700 font-medium">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm leading-relaxed text-slate-700 font-medium">
                   {/* Agenda Columns instructions */}
-                  <div className="bg-white/50 p-6 rounded-2xl border border-slate-200/20 space-y-3">
-                    <h4 className="font-headline font-bold text-slate-800 flex items-center gap-2">
-                      <BookOpen size={16} className="text-cyan-800" />
+                  <div className="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-3">
+                    <h3 className="font-headline font-bold text-slate-900 flex items-center gap-2">
+                      <BookOpen aria-hidden="true" size={16} className="text-cyan-800" />
                       <span>Pengelompokan 2-Minggu Otomatis</span>
-                    </h4>
+                    </h3>
                     <p className="text-xs">
                       Layar TV akan mengelompokkan kegiatan secara otomatis menjadi <strong>Minggu Ini</strong> dan <strong>Minggu Depan</strong> berdasarkan kolom <strong>Tanggal Kalender</strong> yang Anda input.
                     </p>
@@ -783,10 +818,10 @@ export const CmsDashboard: React.FC = () => {
 
                   {/* Cuti sidebar instructions */}
                   <div className="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-3">
-                    <h4 className="font-headline font-bold text-slate-900 flex items-center gap-2">
+                    <h3 className="font-headline font-bold text-slate-900 flex items-center gap-2">
                       <Users aria-hidden="true" size={16} className="text-cyan-800" />
                       <span>Daftar Cuti Pegawai & Cuaca</span>
-                    </h4>
+                    </h3>
                     <p className="text-xs">
                       Daftar pegawai yang sedang cuti akan tampil di panel samping kanan TV Agenda mendampingi kolom kegiatan.
                     </p>
@@ -804,10 +839,10 @@ export const CmsDashboard: React.FC = () => {
             <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 h-full">
               {/* Form Tambah Agenda */}
               <div className="col-span-12 lg:col-span-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col gap-5 shrink-0 h-max">
-                <h3 className="font-headline font-black text-lg text-slate-800 flex items-center gap-2">
-                  <Plus size={18} className="text-primary" />
+                <h2 className="font-headline font-black text-lg text-slate-900 flex items-center gap-2">
+                  <Plus aria-hidden="true" size={18} className="text-primary" />
                   <span>Tambah Agenda Manual</span>
-                </h3>
+                </h2>
 
                 <form onSubmit={handleAddAgenda} className="space-y-4">
                   <div className="flex flex-col gap-1.5">
@@ -961,7 +996,7 @@ export const CmsDashboard: React.FC = () => {
                               type="button"
                               onClick={() => setAgendaToDelete(event)}
                               className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center text-red-700 hover:bg-red-50 hover:text-red-900 rounded-xl transition-colors"
-                              aria-label="Hapus agenda"
+                              aria-label={`Hapus agenda ${event.title}`}
                             >
                               <Trash2 aria-hidden="true" size={16} />
                             </button>
@@ -979,10 +1014,10 @@ export const CmsDashboard: React.FC = () => {
             <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 h-full">
               {/* Form Tambah Cuti */}
               <div className="col-span-12 lg:col-span-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col gap-5 shrink-0 h-max">
-                <h3 className="font-headline font-black text-lg text-slate-800 flex items-center gap-2">
-                  <Plus size={18} className="text-primary" />
+                <h2 className="font-headline font-black text-lg text-slate-900 flex items-center gap-2">
+                  <Plus aria-hidden="true" size={18} className="text-primary" />
                   <span>Tambah Cuti Manual</span>
-                </h3>
+                </h2>
 
                 <form onSubmit={handleAddCuti} className="space-y-4">
                   <div className="flex flex-col gap-1.5 relative">
@@ -1055,7 +1090,7 @@ export const CmsDashboard: React.FC = () => {
                         id="employee-listbox"
                         role="listbox"
                         aria-label="Daftar nama pegawai"
-                        className="absolute top-[100%] left-0 w-full bg-white border border-slate-200 rounded-2xl shadow-xl mt-1.5 max-h-60 overflow-y-auto z-[999] scrollbar-thin"
+                        className="absolute top-[100%] left-0 w-full bg-white border border-slate-200 rounded-2xl shadow-lg mt-1.5 max-h-60 overflow-y-auto z-[999] scrollbar-thin"
                       >
                         {filteredEmployees.map((name, idx) => {
                           const isSelected = idx === highlightedEmployeeIdx;
@@ -1259,7 +1294,7 @@ export const CmsDashboard: React.FC = () => {
                                 type="button"
                                 onClick={() => setCutiToArchive(cuti)}
                                 className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center text-amber-700 hover:bg-amber-50 hover:text-amber-900 rounded-xl transition-colors"
-                                aria-label="Arsipkan cuti"
+                                aria-label={`Arsipkan cuti ${cuti.employeeName}`}
                               >
                                 <Archive aria-hidden="true" size={16} />
                               </button>
@@ -1268,7 +1303,7 @@ export const CmsDashboard: React.FC = () => {
                                 type="button"
                                 onClick={() => setCutiToRestore(cuti)}
                                 className="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900 rounded-xl transition-colors"
-                                aria-label="Pulihkan cuti"
+                                aria-label={`Pulihkan cuti ${cuti.employeeName}`}
                               >
                                 <RotateCcw aria-hidden="true" size={16} />
                               </button>
