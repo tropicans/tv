@@ -7,18 +7,9 @@ A full-stack, real-time television display dashboard system for the Indonesian M
 Continuous, reliable, and highly legible information broadcast on TV displays across different physical locations, manageable directly via a secure CMS admin panel (Single Source of Truth).
 
 ## Current State
-- **Active Version**: v7.0 (UI Audit Remediation & Design System Hardening - Planning)
-- **Previous Shipped**: v6.0 (Running Text Footer & Ticker Polling - Shipped 2026-08-03)
-- **Summary**: Milestone v7.0 remediates all 37 findings from the `antislop-ui` code audit plus the additional live Chrome visual audit findings across `/`, `/agenda`, `/admin` (login + authenticated CMS), public assets, and backend ticker fallback integrity across Phases 9 to 11.
-
-## Current Milestone: v7.0 UI Audit Remediation & Design System Hardening
-
-**Goal:** Menuntaskan seluruh temuan audit kode `antislop-ui` dan audit visual live pada `/`, `/agenda`, `/admin`, aset publik, serta fallback data ticker backend dalam 3 phase (Phase 9 sampai 11) tanpa merusak fitur v6.0.
-
-**Target features:**
-- Phase 9: Blockers, Mobile Layout & Data Integrity (Gelombang 1 + bug visual live kritis)
-- Phase 10: WCAG AA Contrast, UI States & Full Accessibility (Gelombang 2)
-- Phase 11: Design System, Visual Cohesion, Performance & Cleanup (Gelombang 3)
+- **Active Version**: v7.0 (UI Audit Remediation & Design System Hardening - Shipped 2026-12-29)
+- **Summary**: Completed Phases 9 to 11 plus integration gap closure (`ae820dc`), remediating all 37 `antislop-ui` code-audit findings, live visual QA bugs, WCAG AA contrast, full keyboard/ARIA semantics, unified `Manrope` + `lucide-react` light Sky Blue `DESIGN.md`, dynamic `Asia/Jakarta` defaults, honest ticker fallbacks, and dead code removal.
+- **Next Milestone Goals**: Pending next `/gsd-new-milestone` (candidate backlog: Google Cloud Console origin `http://localhost:6002` config, moving `EMPLOYEE_LIST` to PostgreSQL, pruning unused backend/frontend legacy helpers, externalizing `docker-compose.yml` DB password).
 
 ## Requirements
 
@@ -45,9 +36,12 @@ Continuous, reliable, and highly legible information broadcast on TV displays ac
 - ✓ **TICK-01**: Implementasi custom hook `useTickerData.ts` di `frontend-display/src/hooks/` dengan polling periodik (60s). — v6.0 (Phase 8)
 - ✓ **TICK-02**: Integrasi `AnnouncementTicker.tsx` dengan `useTickerData` hook dan penanganan state loading/error. — v6.0 (Phase 8)
 - ✓ **TICK-03**: Pengujian unit test untuk `useTickerData` dan `AnnouncementTicker` component. — v6.0 (Phase 8)
+- ✓ **QUAL-01..02, DATA-01, ASSET-01, MOB-03..07**: Zero-warning CI build, valid Tailwind tokens, honest ticker fallbacks, resized PWA icons, native mobile scroll, non-overlapping flex shell, two-row mobile ticker, compact `HourlyWeather`, touch targets & alignment. — v7.0 (Phase 9)
+- ✓ **A11Y-01..05**: Verified WCAG AA contrast, complete empty/loading/error/submitting states, `:focus-visible`, `cursor: pointer`, reduced-motion + pause controls, accessible `ConfirmModal`, keyboard ARIA combobox, dynamic `document.title`, sequential headings. — v7.0 (Phase 10)
+- ✓ **DSGN-01..06**: Root `DESIGN.md`, light Sky Blue `/admin` login, `Manrope` + `lucide-react` unification, glass/motion caps, dynamic `Asia/Jakarta` `cutiMonth`, Bahasa Indonesia copy, media dimensions & hero iframe fix, 11 dead files deleted. — v7.0 (Phase 11)
 
 ### Active
-- None (Milestone v6.0 completed. Use `/gsd-new-milestone` to define new requirements).
+- None (Milestone v7.0 completed. Use `/gsd-new-milestone` to define new requirements).
 
 ### Out of Scope
 - Google Slides scraping and synchronization (Deprecated).
@@ -72,6 +66,10 @@ Continuous, reliable, and highly legible information broadcast on TV displays ac
 | Custom Modal Confirmations | Replaced simple window.confirm with Tailwind modal overlays for a premium, unified user experience | Shipped in v5.0 |
 | Ticker Polling Stale Fallback | Retains last successful ticker data on fetch failure to keep footer running continuously | Shipped in v6.0 |
 | No background refresh loading flicker | Skip resetting loading state to true on background refetch timer to prevent visual screen flickering | Shipped in v6.0 |
+| Flex-column non-fixed layout shell | Eliminates fixed Header/Footer overlap mathematically across desktop and mobile while restoring native vertical scrolling | Shipped in v7.0 |
+| Honest empty ticker fallbacks | Emits `""` on upstream API failure instead of hardcoded fake rates/weather, and avoids caching all-empty failure states | Shipped in v7.0 |
+| Unified light Sky Blue `DESIGN.md` | Single `Manrope` font, `lucide-react` icons, light `/admin` login, and `Header`-only `backdrop-blur` | Shipped in v7.0 |
+| Stable `ConfirmModal` ref pattern | Prevents 1s `useClock` parent re-renders from hijacking dialog focus or corrupting focus return target | Shipped in v7.0 |
 
 ## Evolution
 
@@ -91,4 +89,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-03 after shipping Milestone v6.0*
+*Last updated: 2026-12-29 after shipping Milestone v7.0*

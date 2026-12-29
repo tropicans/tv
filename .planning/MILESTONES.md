@@ -1,5 +1,18 @@
 # Milestones
 
+## v7.0 UI Audit Remediation & Design System Hardening (Shipped: 2026-12-29)
+
+**Phases completed:** 3 phases, 3 plans (plus integration gap-closure commit `ae820dc`)
+
+**Key accomplishments:**
+
+- Fixed CI build ESLint warnings, non-existent Tailwind classes (`border-3`, `cyan-850`, `slate-*50`), fabricated ticker fallbacks, PWA icon sizes (`192x192`, `512x512`), mobile scrolling, header overlap, two-row mobile ticker, and compact `HourlyWeather` on `/agenda`.
+- Verified WCAG AA contrast (`>= 5.02:1` on updated pairings) with `contrast-check.py`, added complete empty/loading/error/submitting states, `:focus-visible`, `cursor: pointer`, `prefers-reduced-motion` + pause controls, accessible `ConfirmModal`, keyboard ARIA combobox, `htmlFor`/`id`, dynamic `document.title`, and sequential headings.
+- Published root `DESIGN.md`, unified `/admin` login to light Sky Blue, standardized on `Manrope` + `lucide-react`, removed glass/loop bloat, localized Bahasa Indonesia copy with dynamic `Asia/Jakarta` `cutiMonth`, and removed 11 dead prototype files including fabricated `OfficeStatus.tsx`.
+- Passed integration checker gap closure, 10/10 frontend test suites (34/34 tests), zero-warning `CI=true npm run build`, Docker rebuild, and full live Chrome visual QA.
+
+---
+
 ## v6.0 Running Text Footer & Ticker Polling (Shipped: 2026-08-03)
 
 **Phases completed:** 1 phases, 1 plans, 3 tasks
