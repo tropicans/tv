@@ -7,8 +7,18 @@ A full-stack, real-time television display dashboard system for the Indonesian M
 Continuous, reliable, and highly legible information broadcast on TV displays across different physical locations, manageable directly via a secure CMS admin panel (Single Source of Truth).
 
 ## Current State
-- **Active Version**: v6.0 (Running Text Footer & Ticker Polling - Shipped)
-- **Summary**: Milestone v6.0 focuses on implementing the missing `useTickerData` custom hook in `frontend-display`, configuring periodic polling (60s), and ensuring running text footer announcements update seamlessly.
+- **Active Version**: v7.0 (UI Audit Remediation & Design System Hardening - Planning)
+- **Previous Shipped**: v6.0 (Running Text Footer & Ticker Polling - Shipped 2026-08-03)
+- **Summary**: Milestone v7.0 remediates all 37 findings from the `antislop-ui` code audit plus the additional live Chrome visual audit findings across `/`, `/agenda`, `/admin` (login + authenticated CMS), public assets, and backend ticker fallback integrity across Phases 9 to 11.
+
+## Current Milestone: v7.0 UI Audit Remediation & Design System Hardening
+
+**Goal:** Menuntaskan seluruh temuan audit kode `antislop-ui` dan audit visual live pada `/`, `/agenda`, `/admin`, aset publik, serta fallback data ticker backend dalam 3 phase (Phase 9 sampai 11) tanpa merusak fitur v6.0.
+
+**Target features:**
+- Phase 9: Blockers, Mobile Layout & Data Integrity (Gelombang 1 + bug visual live kritis)
+- Phase 10: WCAG AA Contrast, UI States & Full Accessibility (Gelombang 2)
+- Phase 11: Design System, Visual Cohesion, Performance & Cleanup (Gelombang 3)
 
 ## Requirements
 
