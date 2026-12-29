@@ -68,7 +68,7 @@ export const AnnouncementTicker = () => {
   const borderDivider = "border-black/5";
 
   return (
-    <footer className={`relative w-full shrink-0 z-40 flex flex-col md:flex-row md:items-center md:h-16 ${containerBg} shadow-lg overflow-hidden transition-colors duration-500`}>
+    <footer className={`relative w-full shrink-0 z-40 flex flex-col md:flex-row md:items-center md:h-16 ${containerBg} border-t border-slate-900/10 overflow-hidden transition-colors duration-300`}>
       {/* Mobile top bar / Desktop left title */}
       <div className="flex items-center justify-between md:justify-center md:h-full w-full md:w-auto px-4 py-1.5 md:px-6 md:py-0 bg-black/10 border-b md:border-b-0 md:border-r border-black/10 shrink-0 gap-2">
         <div className="flex items-center gap-2">
@@ -94,9 +94,9 @@ export const AnnouncementTicker = () => {
         <div className="flex md:hidden items-center gap-2 shrink-0">
           <img src="/Logo_BerAKHLAK.svg.png" alt="BerAKHLAK" width={105} height={40} className="h-6 w-auto object-contain" />
           <img src="/Logo-Bangga-Melayani-Bangsa.png" alt="Bangga Melayani Bangsa" width={40} height={30} className="h-7 w-auto object-contain" />
-          <div className="flex items-center gap-1.5 text-slate-900 font-label text-[11px] font-black uppercase whitespace-nowrap">
+          <div className="flex items-center gap-1.5 text-slate-900 font-label text-xs font-bold whitespace-nowrap">
             <div aria-hidden="true" className={`w-2 h-2 rounded-full ${isAlertActive ? 'bg-red-700' : error ? 'bg-amber-700' : 'bg-emerald-700'}`}></div>
-            <span>{isAlertActive ? "ALERT" : error ? "Gangguan" : "Online"}</span>
+            <span>{isAlertActive ? "Siaga" : error ? "Gangguan" : "Aktif"}</span>
           </div>
         </div>
       </div>
@@ -159,9 +159,9 @@ export const AnnouncementTicker = () => {
         <img src="/Logo_BerAKHLAK.svg.png" alt="BerAKHLAK" width={105} height={40} className="h-10 w-auto object-contain" />
         <img src="/Logo-Bangga-Melayani-Bangsa.png" alt="Bangga Melayani Bangsa" width={64} height={48} className="h-12 w-auto object-contain" />
         <div className={`${dividerColor} border-l h-8 mx-1`}></div>
-        <div className="flex items-center gap-2 text-slate-900 font-label text-xs font-black uppercase tracking-wider whitespace-nowrap">
+        <div className="flex items-center gap-2 text-slate-900 font-label text-xs font-bold tracking-wide whitespace-nowrap">
           <div aria-hidden="true" className={`w-2.5 h-2.5 rounded-full ${isAlertActive ? 'bg-red-700' : error ? 'bg-amber-700' : 'bg-emerald-700'}`}></div>
-          <span>{isAlertActive ? "ALERT ACTIVE" : error ? "Gangguan Koneksi" : "System Online"}</span>
+          <span>{isAlertActive ? "PERINGATAN GEMPA" : error ? "Gangguan Koneksi" : "Terhubung"}</span>
         </div>
       </div>
     </footer>

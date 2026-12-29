@@ -28,12 +28,12 @@
 
 ### Gelombang 3: Design System, Visual Cohesion, Performance & Cleanup (Phase 11)
 
-- [ ] **DSGN-01**: Root `DESIGN.md` documents identity, Sky Blue MD3 palette, Manrope typography, radius scale, elevation/glass dose caps, declared dials (TV: `ENERGY 2 / RHYTHM 2 / MOTION 1`, CMS: `ENERGY 1 / RHYTHM 2 / MOTION 1`), and one-line reasons for major design decisions (R-31).
-- [ ] **DSGN-02**: `/admin` login screen matches the light Sky Blue design identity (dark `#081e27` background and dual blurred animated orbs removed) with crisp Logo Setneg contrast.
-- [ ] **DSGN-03**: Active UI standardizes on `lucide-react` icons (removing `Material Symbols Outlined` font link) and `Manrope` typography (removing `Inter` and `Space Grotesk` links), with TV-legible font minimums and calm letter spacing.
-- [ ] **DSGN-04**: Glassmorphism (`backdrop-blur`) respects dose cap (<= 2 accent layers per screen), excessive `shadow-*` noise is reduced to intentional elevation, border radius follows a tight documented scale, `MeetingList` `scale-[1.02]` edge clipping is eliminated, endless decorative loops (`animate-bounce`, `animate-pulse`, `animate-ping`, `animate-float`) are removed, and ticker status badge accurately reflects live vs fetch-error state.
-- [ ] **DSGN-05**: `cutiMonth` default in `CmsDashboard.tsx` and `backend/src/routes/agenda.ts` derives dynamically from the current Jakarta month/year (no hardcoded `"Juli 2026"`), Bahasa Indonesia copy is consistent (removing `"Ether Director Dashboard"`, `"Security Gateway"`, `"Logged in as"`, `"Log Out"`, `"Weather"`, `"System Online"`, `"ALERT ACTIVE"`, outdated `"Teks Hari"` instructions, truncated placeholder text), CMS links back to `/`, every `<img>` and `<iframe>` specifies `width`/`height` (with `onError` logo fallback), and hero `VideoEmbed` removes `loading="lazy"` with a descriptive `title`.
-- [ ] **DSGN-06**: Dead/unused prototype components containing fabricated metrics (`OfficeStatus.tsx` with `64%`) and unused remnants (`KpiCards`, `FeaturedAnnouncement`, `FloatingPill`, `CanvaEmbed`, `Clock`, 5 stub hooks, unused `weatherCity` prop) are removed cleanly.
+- [x] **DSGN-01**: Root `DESIGN.md` documents identity, Sky Blue MD3 palette, Manrope typography, radius scale, elevation/glass dose caps, declared dials (TV: `ENERGY 2 / RHYTHM 2 / MOTION 1`, CMS: `ENERGY 1 / RHYTHM 2 / MOTION 1`), and one-line reasons for major design decisions (R-31).
+- [x] **DSGN-02**: `/admin` login screen matches the light Sky Blue design identity (dark `#081e27` background and dual blurred animated orbs removed) with crisp Logo Setneg contrast.
+- [x] **DSGN-03**: Active UI standardizes on `lucide-react` icons (removing `Material Symbols Outlined` font link) and `Manrope` typography (removing `Inter` and `Space Grotesk` links), with TV-legible font minimums and calm letter spacing.
+- [x] **DSGN-04**: Glassmorphism (`backdrop-blur`) respects dose cap (<= 2 accent layers per screen), excessive `shadow-*` noise is reduced to intentional elevation, border radius follows a tight documented scale, `MeetingList` `scale-[1.02]` edge clipping is eliminated, endless decorative loops (`animate-bounce`, `animate-pulse`, `animate-ping`, `animate-float`) are removed, and ticker status badge accurately reflects live vs fetch-error state.
+- [x] **DSGN-05**: `cutiMonth` default in `CmsDashboard.tsx` and `backend/src/routes/agenda.ts` derives dynamically from the current Jakarta month/year (no hardcoded `"Juli 2026"`), Bahasa Indonesia copy is consistent (removing `"Ether Director Dashboard"`, `"Security Gateway"`, `"Logged in as"`, `"Log Out"`, `"Weather"`, `"System Online"`, `"ALERT ACTIVE"`, outdated `"Teks Hari"` instructions, truncated placeholder text), CMS links back to `/`, every `<img>` and `<iframe>` specifies `width`/`height` (with `onError` logo fallback), and hero `VideoEmbed` removes `loading="lazy"` with a descriptive `title`.
+- [x] **DSGN-06**: Dead/unused prototype components containing fabricated metrics (`OfficeStatus.tsx` with `64%`) and unused remnants (`KpiCards`, `FeaturedAnnouncement`, `FloatingPill`, `CanvaEmbed`, `Clock`, 5 stub hooks, unused `weatherCity` prop) are removed cleanly.
 
 ## Deferred / Out of Scope
 
@@ -62,12 +62,12 @@
 | A11Y-03 | Phase 10 | Complete |
 | A11Y-04 | Phase 10 | Complete |
 | A11Y-05 | Phase 10 | Complete |
-| DSGN-01 | Phase 11 | Pending |
-| DSGN-02 | Phase 11 | Pending |
-| DSGN-03 | Phase 11 | Pending |
-| DSGN-04 | Phase 11 | Pending |
-| DSGN-05 | Phase 11 | Pending |
-| DSGN-06 | Phase 11 | Pending |
+| DSGN-01 | Phase 11 | Complete |
+| DSGN-02 | Phase 11 | Complete |
+| DSGN-03 | Phase 11 | Complete |
+| DSGN-04 | Phase 11 | Complete |
+| DSGN-05 | Phase 11 | Complete |
+| DSGN-06 | Phase 11 | Complete |
 
 ---
 *Last updated: 2026-12-29 after initializing Milestone v7.0*

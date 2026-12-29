@@ -55,8 +55,8 @@ module.exports = {
       },
       fontFamily: {
         "headline": ["Manrope", "sans-serif"],
-        "body": ["Inter", "sans-serif"],
-        "label": ["Space Grotesk", "sans-serif"]
+        "body": ["Manrope", "sans-serif"],
+        "label": ["Manrope", "sans-serif"]
       },
       borderRadius: {
         DEFAULT: "0.25rem",
@@ -68,22 +68,12 @@ module.exports = {
       },
       animation: {
         marquee: "marquee 85s linear infinite",
-        slowpan: "slowpan 30s ease-in-out infinite alternate",
-        float: "float 6s ease-in-out infinite",
       },
       keyframes: {
         marquee: {
           "0%": { transform: "translate3d(100vw, 0, 0)" },
           "100%": { transform: "translate3d(-100%, 0, 0)" },
         },
-        slowpan: {
-          "0%": { backgroundPosition: "0% 50%" },
-          "100%": { backgroundPosition: "100% 50%" },
-        },
-        float: {
-          "0%, 100%": { transform: "translateY(0)" },
-          "50%": { transform: "translateY(-10px)" },
-        }
       },
     },
   },

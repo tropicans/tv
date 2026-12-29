@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useAnimationFrame } from "framer-motion";
-import { Calendar, Pause, Play } from "lucide-react";
+import { Calendar, CalendarDays, MapPin, Pause, Play, Users, Video } from "lucide-react";
 import { Meeting } from "../types";
 
 interface Props {
@@ -53,8 +53,12 @@ function getStatusStyle(status: string): string {
   return "text-slate-700";
 }
 
-function getLocationIcon(locationType: string): string {
-  return locationType === "virtual" ? "videocam" : "location_on";
+function renderLocationIcon(locationType: string, className: string) {
+  return locationType === "virtual" ? (
+    <Video aria-hidden="true" className={className} />
+  ) : (
+    <MapPin aria-hidden="true" className={className} />
+  );
 }
 
 const MeetingList: React.FC<Props> = ({ meetings: rawMeetings }) => {
@@ -180,7 +184,7 @@ const MeetingList: React.FC<Props> = ({ meetings: rawMeetings }) => {
     <section className="col-span-7 row-span-6 bg-[#8EC5E8] rounded-3xl shadow-md p-6 md:p-8 flex flex-col gap-5 border border-white/50 h-auto md:h-full md:min-h-0 overflow-visible md:overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-900/15 pb-4 shrink-0">
         <h2 className="font-headline text-xl md:text-2xl font-extrabold text-slate-900 flex items-center gap-3">
-          <span aria-hidden="true" className="material-symbols-outlined text-3xl">calendar_month</span>
+          <CalendarDays aria-hidden="true" className="w-7 h-7 text-slate-900 shrink-0" />
           Agenda {new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
         </h2>
         <div className="flex items-center gap-2 shrink-0">
@@ -252,9 +256,11 @@ const MeetingList: React.FC<Props> = ({ meetings: rawMeetings }) => {
                           {getStatusLabel(meeting.status)}
                         </span>
                       )}
-                      <span aria-hidden="true" className={`material-symbols-outlined ${isHighlighted ? 'text-blue-800' : 'text-slate-700'}`}>
-                        {isActive ? 'groups' : getLocationIcon(meeting.locationType)}
-                      </span>
+                      {isActive ? (
+                        <Users aria-hidden="true" className={`w-5 h-5 ${isHighlighted ? 'text-blue-800' : 'text-slate-700'}`} />
+                      ) : (
+                        renderLocationIcon(meeting.locationType, `w-5 h-5 ${isHighlighted ? 'text-blue-800' : 'text-slate-700'}`)
+                      )}
                     </div>
                   </div>
                   {(() => {
@@ -289,9 +295,7 @@ const MeetingList: React.FC<Props> = ({ meetings: rawMeetings }) => {
                   <div className="flex flex-wrap gap-2">
                     {meeting.location.split(', ').map((loc, i) => (
                       <div key={i} className={`inline-flex items-center gap-2 font-label text-sm font-black px-3 py-1.5 rounded-lg leading-none ${isHighlighted ? 'text-blue-800 bg-blue-50' : 'text-slate-800 bg-white/80'}`}>
-                        <span aria-hidden="true" className="material-symbols-outlined text-base">
-                          {getLocationIcon(meeting.locationType)}
-                        </span>
+                        {renderLocationIcon(meeting.locationType, "w-4 h-4 shrink-0")}
                         <span>{loc}</span>
                       </div>
                     ))}

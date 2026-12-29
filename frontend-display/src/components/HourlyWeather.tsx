@@ -108,11 +108,11 @@ export const HourlyWeather: React.FC<HourlyWeatherProps> = ({ compact = false })
 
   if (compact) {
     return (
-      <section className="w-full bg-white/80 backdrop-blur-xl rounded-2xl px-4 py-3 shadow-sm flex flex-col gap-2.5 border border-white/60 overflow-hidden">
+      <section className="w-full bg-white/95 rounded-2xl px-4 py-3 shadow-sm flex flex-col gap-2.5 border border-slate-200/70 overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <MapPin size={14} className="text-primary shrink-0" strokeWidth={2.5} />
-            <span className="font-label text-[11px] font-bold text-slate-700 uppercase tracking-wider truncate">
+            <MapPin aria-hidden="true" size={14} className="text-primary shrink-0" strokeWidth={2.5} />
+            <span className="font-label text-xs font-bold text-slate-700 tracking-wide truncate">
               Cilandak
             </span>
           </div>
@@ -128,11 +128,11 @@ export const HourlyWeather: React.FC<HourlyWeatherProps> = ({ compact = false })
             const timeStr = f.time.substring(11, 16);
             return (
               <div key={i} className="flex flex-col items-center gap-1 min-w-0">
-                <span className="font-label text-[11px] text-slate-600 font-bold tabular-nums leading-none">
+                <span className="font-label text-xs text-slate-700 font-semibold tabular-nums leading-none">
                   {timeStr}
                 </span>
                 {getWeatherIcon(f.code, 20)}
-                <span className="font-headline font-extrabold text-sm text-slate-800 tabular-nums leading-none">
+                <span className="font-headline font-extrabold text-sm text-slate-900 tabular-nums leading-none">
                   {f.temp}°
                 </span>
               </div>
@@ -144,18 +144,18 @@ export const HourlyWeather: React.FC<HourlyWeatherProps> = ({ compact = false })
   }
 
   return (
-    <section className="hidden md:flex col-span-5 row-span-1 bg-white/70 backdrop-blur-2xl rounded-[1.5rem] px-6 lg:px-8 py-2.5 shadow-sm items-center justify-between gap-4 border border-white/60 h-full min-h-0 overflow-hidden">
+    <section className="hidden md:flex col-span-5 row-span-1 bg-white/95 rounded-2xl px-6 lg:px-8 py-2.5 shadow-sm items-center justify-between gap-4 border border-slate-200/70 h-full min-h-0 overflow-hidden">
       {/* Current Weather (Left Side) */}
-      <div className="flex flex-col border-r border-slate-200/60 pr-5 lg:pr-7 shrink-0 justify-center">
+      <div className="flex flex-col border-r border-slate-200/70 pr-5 lg:pr-7 shrink-0 justify-center">
         <div className="flex items-center gap-1.5 mb-0.5">
-          <MapPin size={15} className="text-primary" strokeWidth={2.5} />
-          <span className="font-label text-[11px] font-bold text-slate-600 uppercase tracking-widest">Cilandak</span>
+          <MapPin aria-hidden="true" size={15} className="text-primary" strokeWidth={2.5} />
+          <span className="font-label text-xs font-bold text-slate-700 tracking-wide">Cilandak</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-4xl lg:text-5xl font-headline font-black text-slate-800 tracking-tighter tabular-nums leading-none">
+          <span className="text-4xl lg:text-5xl font-headline font-black text-slate-900 tracking-tight tabular-nums leading-none">
             {current.temp}°
           </span>
-          <div className="drop-shadow-sm">
+          <div>
             {getWeatherIcon(current.code, 40)}
           </div>
         </div>
@@ -167,11 +167,11 @@ export const HourlyWeather: React.FC<HourlyWeatherProps> = ({ compact = false })
           const timeStr = f.time.substring(11, 16);
           return (
             <div key={i} className="flex flex-col items-center gap-1 min-w-0">
-              <span className="font-label text-xs text-slate-600 font-bold tabular-nums tracking-wider leading-none">{timeStr}</span>
-              <div className="drop-shadow-sm">
+              <span className="font-label text-xs text-slate-700 font-semibold tabular-nums leading-none">{timeStr}</span>
+              <div>
                 {getWeatherIcon(f.code, 24)}
               </div>
-              <span className="font-headline font-black text-base text-slate-800 tabular-nums leading-none">{f.temp}°</span>
+              <span className="font-headline font-black text-base text-slate-900 tabular-nums leading-none">{f.temp}°</span>
             </div>
           );
         })}

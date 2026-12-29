@@ -268,7 +268,7 @@ export const AgendaDashboard: React.FC = () => {
           
           {/* Active Week Paging Indicators Banner */}
           <div className="flex items-center gap-3 md:gap-4 mb-4 shrink-0">
-            <div className="flex items-center gap-1.5 p-1.5 bg-white/50 backdrop-blur-md rounded-2xl border border-white/60 shadow-sm">
+            <div className="flex items-center gap-1.5 p-1.5 bg-white/95 rounded-2xl border border-slate-200/80 shadow-sm">
               <button
                 type="button"
                 aria-pressed={activeWeek === 1}
@@ -408,7 +408,7 @@ export const AgendaDashboard: React.FC = () => {
                 <h2 className="font-headline font-black text-xl text-slate-800 leading-none">
                   Cuti Pegawai
                 </h2>
-                <span className="font-label text-[10px] font-black text-slate-600 uppercase tracking-widest mt-1 block">
+                <span className="font-label text-xs font-bold text-slate-700 mt-1 block">
                   {getCutiMonthTitle()}
                 </span>
               </div>

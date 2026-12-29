@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { SunMoon } from "lucide-react";
 import { PrayerTime } from "../types";
 
 interface Props {
@@ -50,13 +51,13 @@ const PrayerTimes: React.FC<Props> = ({ prayerTime }) => {
   }
 
   return (
-    <section className="col-span-5 row-span-1 bg-white/80 rounded-2xl px-4 md:px-5 py-3 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3 md:gap-0 border border-white/60 h-auto md:h-full min-h-0 overflow-hidden">
+    <section className="col-span-5 row-span-1 bg-white/95 rounded-2xl px-4 md:px-5 py-3 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3 md:gap-0 border border-slate-200/70 h-auto md:h-full min-h-0 overflow-hidden">
       <div className="flex flex-col items-center gap-0.5 md:items-start border-b pb-2 md:border-r md:pb-0 md:pr-4 md:border-b-0 border-slate-200 shrink-0 justify-center w-full md:w-auto">
         <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="material-symbols-outlined text-primary text-xl">mosque</span>
+          <SunMoon aria-hidden="true" className="text-primary w-5 h-5 shrink-0" />
           <span className="font-label text-xs font-black text-on-surface uppercase tracking-wider">Waktu Shalat</span>
         </div>
-        <span className="text-[11px] text-slate-700 font-bold tracking-wider">Cilandak (WIB)</span>
+        <span className="text-xs text-slate-700 font-semibold">Cilandak (WIB)</span>
       </div>
       
       <div className="flex-grow grid grid-cols-5 gap-1 md:flex md:justify-around md:gap-2 items-center px-1 md:px-2 w-full md:w-auto">
@@ -72,7 +73,7 @@ const PrayerTimes: React.FC<Props> = ({ prayerTime }) => {
               }`}
             >
               <span
-                className={`font-label text-[11px] font-bold uppercase mb-0.5 leading-none ${
+                className={`font-label text-xs font-bold mb-0.5 leading-none ${
                   isUpcoming ? "text-on-primary-fixed-variant" : "text-slate-700"
                 }`}
               >

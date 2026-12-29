@@ -19,11 +19,14 @@ jest.mock('framer-motion', () => ({
 // Mock Lucide React icons
 jest.mock('lucide-react', () => ({
   Calendar: () => <div data-testid="icon-calendar" />,
+  CalendarDays: () => <div data-testid="icon-calendar-days" />,
   Clock: () => <div data-testid="icon-clock" />,
   MapPin: () => <div data-testid="icon-mappin" />,
   AlertCircle: () => <div data-testid="icon-alert" />,
   RefreshCw: () => <div data-testid="icon-refresh" />,
   Users: () => <div data-testid="icon-users" />,
+  Video: () => <div data-testid="icon-video" />,
+  SunMoon: () => <div data-testid="icon-sunmoon" />,
   ChevronLeft: () => <div data-testid="icon-chevron-left" />,
   ChevronRight: () => <div data-testid="icon-chevron-right" />,
   Volume2: () => <div data-testid="icon-volume2" />,
@@ -68,35 +71,6 @@ jest.mock('../hooks/useClock', () => ({
   }),
 }));
 
-jest.mock('../hooks/useBMKG', () => ({
-  useBMKG: () => ({
-    weather: null,
-    loading: false,
-    error: null,
-  }),
-}));
-
-jest.mock('../hooks/useCompanyAnnouncements', () => ({
-  useCompanyAnnouncements: () => ({
-    announcements: [],
-    loading: false,
-  }),
-}));
-
-jest.mock('../hooks/useFinance', () => ({
-  useFinance: () => ({
-    data: null,
-    loading: false,
-  }),
-}));
-
-jest.mock('../hooks/useNews', () => ({
-  useNews: () => ({
-    news: [],
-    loading: false,
-  }),
-}));
-
 jest.mock('../hooks/useTickerData', () => ({
   useTickerData: () => ({
     tickerData: {
@@ -110,13 +84,6 @@ jest.mock('../hooks/useTickerData', () => ({
     loading: false,
     error: null,
     refetch: jest.fn(),
-  }),
-}));
-
-jest.mock('../hooks/useTraffic', () => ({
-  useTraffic: () => ({
-    trafficData: null,
-    loading: false,
   }),
 }));
 

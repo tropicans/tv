@@ -112,11 +112,17 @@ router.post("/cuti", async (req: Request, res: Response) => {
       return;
     }
 
+    const defaultMonthText = new Intl.DateTimeFormat("id-ID", {
+      month: "long",
+      year: "numeric",
+      timeZone: "Asia/Jakarta",
+    }).format(new Date());
+
     const leave = await prisma.employeeLeave.create({
       data: {
         employeeName,
         dateRange,
-        monthText: monthText || "Juli 2026",
+        monthText: monthText || defaultMonthText,
       },
     });
     res.status(201).json(leave);

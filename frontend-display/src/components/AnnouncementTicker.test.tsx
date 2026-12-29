@@ -100,12 +100,12 @@ describe("AnnouncementTicker Component", () => {
     expect(screen.getByText("INFO PASAR")).toBeInTheDocument();
     expect(screen.getByText("Kurs Rupiah stabil")).toBeInTheDocument();
 
-    // System online status should display
-    expect(screen.getByText("System Online")).toBeInTheDocument();
-    expect(screen.queryByText("ALERT ACTIVE")).not.toBeInTheDocument();
+    // Status Terhubung should display
+    expect(screen.getByText("Terhubung")).toBeInTheDocument();
+    expect(screen.queryByText("PERINGATAN GEMPA")).not.toBeInTheDocument();
   });
 
-  it("applies special styling and displays ALERT ACTIVE status when bmkgAlert is true", () => {
+  it("applies special styling and displays PERINGATAN GEMPA status when bmkgAlert is true", () => {
     mockUseTickerData.mockReturnValue({
       tickerData: {
         announcements: "",
@@ -124,8 +124,8 @@ describe("AnnouncementTicker Component", () => {
 
     // Assert alert icon and alert status are shown
     expect(screen.getByTestId("icon-shield-alert")).toBeInTheDocument();
-    expect(screen.getByText("ALERT ACTIVE")).toBeInTheDocument();
-    expect(screen.queryByText("System Online")).not.toBeInTheDocument();
+    expect(screen.getByText("PERINGATAN GEMPA")).toBeInTheDocument();
+    expect(screen.queryByText("Terhubung")).not.toBeInTheDocument();
 
     // GEMPA TERKINI badge should have high-contrast white/red-700 alert styling without endless pulse
     const gempaBadge = screen.getByText("GEMPA TERKINI");

@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { AlertCircle } from "lucide-react";
 import { useDisplayData } from "./hooks/useDisplayData";
 import Header from "./components/Header";
 import VideoEmbed from "./components/VideoEmbed";
@@ -21,12 +22,7 @@ function AppContent() {
           role="alert"
           className="text-center bg-white/95 p-8 rounded-2xl border border-slate-200 shadow-lg max-w-md w-full"
         >
-          <span
-            aria-hidden="true"
-            className="material-symbols-outlined text-error text-6xl mb-4 block"
-          >
-            error
-          </span>
+          <AlertCircle aria-hidden="true" className="text-error w-14 h-14 mx-auto mb-4" />
           <h1 className="text-on-background text-xl font-bold font-headline">
             Gagal memuat data dashboard
           </h1>

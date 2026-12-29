@@ -98,6 +98,14 @@ const EMPLOYEE_LIST = [
   "Anita Susilowati"
 ];
 
+const getCurrentJakartaMonthText = (): string => {
+  return new Intl.DateTimeFormat("id-ID", {
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+};
+
 const formatIndonesianDateText = (dateString: string): string => {
   if (!dateString) return "";
   const parts = dateString.split("-"); // "YYYY-MM-DD"
@@ -154,9 +162,10 @@ export const CmsDashboard: React.FC = () => {
   // Form States (Cuti)
   const [cutiName, setCutiName] = useState("");
   const [cutiRange, setCutiRange] = useState("");
-  const [cutiMonth, setCutiMonth] = useState("Juli 2026");
+  const [cutiMonth, setCutiMonth] = useState(() => getCurrentJakartaMonthText());
   const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
   const [highlightedEmployeeIdx, setHighlightedEmployeeIdx] = useState(-1);
+  const [logoFailed, setLogoFailed] = useState(false);
 
   // Feedback & Mutation States
   const [notif, setNotif] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -413,14 +422,13 @@ export const CmsDashboard: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="h-screen w-screen bg-[#081e27] flex items-center justify-center font-body relative overflow-hidden p-4">
-        <div className="absolute w-[600px] h-[600px] rounded-full bg-cyan-900/30 blur-[120px] -top-52 -left-52 animate-slowpan"></div>
-        <div className="absolute w-[500px] h-[500px] rounded-full bg-[#00677f]/20 blur-[100px] -bottom-52 -right-52 animate-float"></div>
+      <div className="min-h-screen w-full bg-background flex items-center justify-center font-body relative p-4">
+        <div className="fixed inset-0 bg-gradient-to-br from-surface-bright via-secondary-fixed to-primary-fixed/20 z-[-1]"></div>
 
         {notif && (
           <div
             role="alert"
-            className="fixed top-8 left-1/2 -translate-x-1/2 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-xl border text-sm font-semibold bg-red-50 text-red-900 border-red-200 z-50"
+            className="fixed top-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-md border text-sm font-semibold bg-red-50 text-red-900 border-red-200 z-50"
           >
             <AlertCircle aria-hidden="true" size={16} />
             <span>{notif.text}</span>
@@ -435,40 +443,49 @@ export const CmsDashboard: React.FC = () => {
           </div>
         )}
 
-        <div className="w-full max-w-[450px] bg-white/10 backdrop-blur-xl border border-white/10 p-6 sm:p-10 rounded-[2.5rem] shadow-2xl flex flex-col items-center">
-          <img
-            src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Logo_Setneg_RI.svg/960px-Logo_Setneg_RI.svg.png"
-            alt="Logo Setneg"
-            className="h-16 w-auto mb-6 drop-shadow-md"
-          />
-          <h1 className="font-headline font-black text-xl text-white tracking-wider uppercase text-center">
-            Agenda CMS Admin
+        <div className="w-full max-w-[440px] bg-white border border-slate-200 p-8 sm:p-10 rounded-3xl shadow-md flex flex-col items-center">
+          {logoFailed ? (
+            <div className="h-16 w-16 rounded-2xl bg-primary text-white font-headline font-extrabold text-xs flex items-center justify-center leading-tight text-center mb-5">
+              SETNEG RI
+            </div>
+          ) : (
+            <img
+              src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Logo_Setneg_RI.svg/960px-Logo_Setneg_RI.svg.png"
+              alt="Logo Kementerian Sekretariat Negara RI"
+              width={64}
+              height={64}
+              onError={() => setLogoFailed(true)}
+              className="h-16 w-16 object-contain mb-5"
+            />
+          )}
+          <h1 className="font-headline font-black text-2xl text-slate-900 tracking-tight text-center">
+            CMS Agenda PPKASN
           </h1>
-          <p className="font-label text-[10px] font-black text-cyan-400 tracking-[0.2em] uppercase mt-1 mb-8 text-center">
-            Security Gateway
+          <p className="font-label text-xs font-bold text-cyan-800 tracking-wider uppercase mt-1 mb-8 text-center">
+            Portal Admin PPKASN
           </p>
 
           {loginError && (
-            <div className="w-full bg-red-950/40 border border-red-800/50 p-4 rounded-2xl flex items-start gap-2.5 text-xs text-red-300 font-semibold mb-6">
-              <AlertCircle size={16} className="shrink-0 mt-0.5" />
+            <div role="alert" className="w-full bg-red-50 border border-red-200 p-4 rounded-2xl flex items-start gap-2.5 text-xs text-red-900 font-semibold mb-6">
+              <AlertCircle aria-hidden="true" size={16} className="shrink-0 mt-0.5" />
               <span>{loginError}</span>
             </div>
           )}
 
           {googleClientId ? (
             loginLoading ? (
-              <div className="w-full flex flex-col items-center mt-4 text-white/50 font-label text-[10px] tracking-widest uppercase">
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mb-2 mx-auto"></div>
+              <div role="status" className="w-full flex flex-col items-center mt-4 text-slate-700 font-label text-xs font-semibold">
+                <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2 mx-auto"></div>
                 <span>Menghubungkan ke Google...</span>
               </div>
             ) : (
-              <div className="w-full flex flex-col items-center mt-4">
+              <div className="w-full flex flex-col items-center mt-2">
                 <div id="google-signin-button"></div>
               </div>
             )
           ) : (
-            <div className="w-full flex flex-col items-center mt-4 text-white/50 font-label text-[10px] tracking-widest uppercase">
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mb-2 mx-auto"></div>
+            <div role="status" className="w-full flex flex-col items-center mt-4 text-slate-700 font-label text-xs font-semibold">
+              <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2 mx-auto"></div>
               <span>Memuat Google Login...</span>
             </div>
           )}
@@ -491,31 +508,40 @@ export const CmsDashboard: React.FC = () => {
             setIsSidebarOpen(false);
             hamburgerRef.current?.focus();
           }}
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300 border-0 p-0"
+          className="fixed inset-0 bg-slate-900/40 z-40 lg:hidden transition-opacity duration-300 border-0 p-0"
         />
       )}
 
       {/* Sidebar Navigation */}
       <aside
         id="cms-sidebar"
-        className={`w-[min(20rem,85vw)] bg-white/95 backdrop-blur-xl border-r border-slate-200/70 flex flex-col p-6 shrink-0 h-full fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:bg-white/80 ${
+        className={`w-[min(20rem,85vw)] bg-white border-r border-slate-200 flex flex-col p-6 shrink-0 h-full fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Branding header */}
         <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-200/70">
           <div className="flex items-center gap-3">
-            <img
-              src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Logo_Setneg_RI.svg/960px-Logo_Setneg_RI.svg.png"
-              alt="Logo Setneg"
-              className="h-10 w-auto"
-            />
+            {logoFailed ? (
+              <div className="h-10 w-10 rounded-xl bg-primary text-white font-headline font-extrabold text-[10px] flex items-center justify-center leading-tight text-center shrink-0">
+                SN
+              </div>
+            ) : (
+              <img
+                src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Logo_Setneg_RI.svg/960px-Logo_Setneg_RI.svg.png"
+                alt="Logo Kementerian Sekretariat Negara RI"
+                width={40}
+                height={40}
+                onError={() => setLogoFailed(true)}
+                className="h-10 w-10 object-contain shrink-0"
+              />
+            )}
             <div>
-              <p className="font-headline font-black text-sm text-cyan-900 tracking-wider uppercase">
+              <p className="font-headline font-black text-sm text-cyan-900 tracking-wide uppercase">
                 Agenda CMS
               </p>
-              <p className="font-label text-[10px] font-bold text-cyan-800 tracking-wider uppercase mt-0.5">
-                Ether Director Dashboard
+              <p className="font-label text-xs font-semibold text-cyan-800 mt-0.5">
+                Direktorat PPKASN
               </p>
             </div>
           </div>
@@ -539,8 +565,8 @@ export const CmsDashboard: React.FC = () => {
             <UserCheck aria-hidden="true" size={18} />
           </div>
           <div className="overflow-hidden">
-            <span className="font-label text-[10px] font-bold text-slate-600 uppercase tracking-wider block">
-              Logged in as
+            <span className="font-label text-xs font-semibold text-slate-600 block">
+              Masuk sebagai
             </span>
             <span className="font-headline font-bold text-xs text-slate-800 block truncate">
               {adminEmail}
@@ -603,7 +629,15 @@ export const CmsDashboard: React.FC = () => {
         </nav>
 
         {/* Action buttons */}
-        <div className="pt-6 border-t border-slate-200/70 shrink-0 space-y-3">
+        <div className="pt-6 border-t border-slate-200/70 shrink-0 space-y-2.5">
+          <a
+            href="/"
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-200 rounded-2xl font-headline font-bold text-xs text-slate-800 hover:text-primary hover:border-primary/50 transition-colors min-h-[44px]"
+          >
+            <ArrowLeft aria-hidden="true" size={14} />
+            <span>Buka TV Utama</span>
+          </a>
+
           <a
             href="/agenda"
             className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-200 rounded-2xl font-headline font-bold text-xs text-slate-800 hover:text-primary hover:border-primary/50 transition-colors min-h-[44px]"
@@ -618,7 +652,7 @@ export const CmsDashboard: React.FC = () => {
             className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-2xl font-headline font-bold text-xs transition-colors min-h-[44px]"
           >
             <LogOut aria-hidden="true" size={14} />
-            <span>Log Out</span>
+            <span>Keluar</span>
           </button>
         </div>
       </aside>
@@ -694,7 +728,7 @@ export const CmsDashboard: React.FC = () => {
               {/* Statistics Overview Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Agenda Stat Card */}
-                <div className="bg-white/65 backdrop-blur-xl border border-white/60 p-6 rounded-[2rem] shadow-sm flex items-center gap-5 hover:shadow-md transition-shadow duration-300">
+                <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex items-center gap-5">
                   <div className="w-14 h-14 rounded-2xl bg-cyan-100 flex items-center justify-center text-cyan-800 shadow-sm shrink-0">
                     <Calendar size={28} />
                   </div>
@@ -709,7 +743,7 @@ export const CmsDashboard: React.FC = () => {
                 </div>
 
                 {/* Leaves Stat Card */}
-                <div className="bg-white/65 backdrop-blur-xl border border-white/60 p-6 rounded-[2rem] shadow-sm flex items-center gap-5 hover:shadow-md transition-shadow duration-300">
+                <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex items-center gap-5">
                   <div className="w-14 h-14 rounded-2xl bg-teal-100 flex items-center justify-center text-teal-800 shadow-sm shrink-0">
                     <Users size={28} />
                   </div>
@@ -741,25 +775,24 @@ export const CmsDashboard: React.FC = () => {
                     <p className="text-xs">
                       Layar TV akan mengelompokkan kegiatan secara otomatis menjadi <strong>Minggu Ini</strong> dan <strong>Minggu Depan</strong> berdasarkan kolom <strong>Tanggal Kalender</strong> yang Anda input.
                     </p>
-                    <ul className="list-disc pl-5 text-[11px] space-y-1.5">
-                      <li><strong>Tanggal Kalender</strong> menentukan urutan hari dan posisi minggu.</li>
-                      <li><strong>Teks Hari</strong> adalah teks judul kolom yang tampil di TV (Contoh: <em>Senin, 06 Juli 2026</em>).</li>
-                      <li>Agenda yang dimasukkan akan tampil di TV dengan transisi slide otomatis setiap 15 detik.</li>
+                    <ul className="list-disc pl-5 text-xs space-y-1.5">
+                      <li><strong>Tanggal Kalender</strong> menentukan urutan hari, posisi minggu, dan judul hari di TV secara otomatis.</li>
+                      <li>Agenda yang dimasukkan akan tampil di TV dengan perpindahan halaman minggu otomatis setiap 15 detik.</li>
                     </ul>
                   </div>
 
                   {/* Cuti sidebar instructions */}
-                  <div className="bg-white/50 p-6 rounded-2xl border border-slate-200/20 space-y-3">
-                    <h4 className="font-headline font-bold text-slate-800 flex items-center gap-2">
-                      <Users size={16} className="text-cyan-800" />
-                      <span>Daftar Cuti Pegawai & Weather</span>
+                  <div className="bg-white p-6 rounded-2xl border border-slate-200/80 space-y-3">
+                    <h4 className="font-headline font-bold text-slate-900 flex items-center gap-2">
+                      <Users aria-hidden="true" size={16} className="text-cyan-800" />
+                      <span>Daftar Cuti Pegawai & Cuaca</span>
                     </h4>
                     <p className="text-xs">
-                      Daftar pegawai yang sedang cuti akan tampil di panel samping kanan TV Agenda secara statis mendampingi kolom kegiatan.
+                      Daftar pegawai yang sedang cuti akan tampil di panel samping kanan TV Agenda mendampingi kolom kegiatan.
                     </p>
-                    <ul className="list-disc pl-5 text-[11px] space-y-1.5">
-                      <li>Pastikan menulis <strong>Rentang Tanggal Cuti</strong> dengan format yang rapi (Contoh: <em>29 Juni s.d. 9 Juli 2026</em>).</li>
-                      <li>Panel cuti ini akan scroll otomatis ke bawah di TV jika jumlah pegawai yang cuti melebihi kapasitas layar.</li>
+                    <ul className="list-disc pl-5 text-xs space-y-1.5">
+                      <li>Tulis <strong>Rentang Tanggal Cuti</strong> dengan format yang konsisten agar mudah dibaca dari jarak jauh.</li>
+                      <li>Panel cuti akan menggulir otomatis di TV jika daftar pegawai melebihi kapasitas layar.</li>
                     </ul>
                   </div>
                 </div>
@@ -770,7 +803,7 @@ export const CmsDashboard: React.FC = () => {
           {activeTab === "agenda" && (
             <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 h-full">
               {/* Form Tambah Agenda */}
-              <div className="col-span-12 lg:col-span-4 bg-white/50 backdrop-blur-xl border border-white/60 p-6 rounded-[1.8rem] shadow-sm flex flex-col gap-5 shrink-0 h-max">
+              <div className="col-span-12 lg:col-span-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col gap-5 shrink-0 h-max">
                 <h3 className="font-headline font-black text-lg text-slate-800 flex items-center gap-2">
                   <Plus size={18} className="text-primary" />
                   <span>Tambah Agenda Manual</span>
@@ -945,7 +978,7 @@ export const CmsDashboard: React.FC = () => {
           {activeTab === "cuti" && (
             <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 h-full">
               {/* Form Tambah Cuti */}
-              <div className="col-span-12 lg:col-span-4 bg-white/50 backdrop-blur-xl border border-white/60 p-6 rounded-[1.8rem] shadow-sm flex flex-col gap-5 shrink-0 h-max">
+              <div className="col-span-12 lg:col-span-4 bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col gap-5 shrink-0 h-max">
                 <h3 className="font-headline font-black text-lg text-slate-800 flex items-center gap-2">
                   <Plus size={18} className="text-primary" />
                   <span>Tambah Cuti Manual</span>
@@ -1072,7 +1105,7 @@ export const CmsDashboard: React.FC = () => {
                       type="text"
                       value={cutiRange}
                       onChange={(e) => setCutiRange(e.target.value)}
-                      placeholder="Contoh: 29 Juni s.d. 9 Juli 2026"
+                      placeholder="Contoh: 12 s.d. 14 bulan berjalan"
                       className="px-4 py-2.5 bg-white border border-slate-300 rounded-xl font-body text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary min-h-[44px]"
                       required
                     />
@@ -1087,7 +1120,7 @@ export const CmsDashboard: React.FC = () => {
                       type="text"
                       value={cutiMonth}
                       onChange={(e) => setCutiMonth(e.target.value)}
-                      placeholder="Contoh: Juli 2026"
+                      placeholder={`Contoh: ${getCurrentJakartaMonthText()}`}
                       className="px-4 py-2.5 bg-white border border-slate-300 rounded-xl font-body text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary min-h-[44px]"
                     />
                   </div>
