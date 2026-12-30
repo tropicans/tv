@@ -416,7 +416,7 @@ export const AgendaDashboard: React.FC = () => {
             {/* Scrollable Cuti List */}
             <div 
               ref={cutiContainerRef}
-              className="flex-grow overflow-y-visible md:overflow-y-auto space-y-3 pr-1 scrollbar-none"
+              className="flex-grow overflow-y-visible md:overflow-y-auto overflow-x-hidden space-y-3 pr-1 scrollbar-none"
             >
               {data.cuti.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center px-2 py-10">
@@ -433,9 +433,9 @@ export const AgendaDashboard: React.FC = () => {
                     <span className="font-headline font-black text-sm text-slate-900">
                       {leave.employeeName}
                     </span>
-                    <span className="font-label text-xs font-bold text-cyan-800 flex items-center gap-1.5 bg-cyan-50 px-2.5 py-1 rounded-lg w-max border border-cyan-100">
-                      <Calendar size={11} className="shrink-0 text-cyan-800" strokeWidth={2.5} />
-                      <span>{leave.dateRange}</span>
+                    <span className="font-label text-xs font-bold text-cyan-800 flex items-start gap-1.5 bg-cyan-50 px-2.5 py-1 rounded-lg w-fit max-w-full whitespace-normal break-words border border-cyan-100">
+                      <Calendar size={11} className="shrink-0 mt-0.5 text-cyan-800" strokeWidth={2.5} />
+                      <span className="min-w-0 break-words">{leave.dateRange}</span>
                     </span>
                   </div>
                 ))
